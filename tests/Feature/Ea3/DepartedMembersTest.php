@@ -5,7 +5,6 @@ namespace Tests\Feature\Ea3;
 use App\Actions\Ecosystem\SyncTeamsFromInfoDot;
 use App\Actions\Jetstream\RemoveTeamMember;
 use App\Console\Commands\CheckTasksDueSoon;
-use App\Models\Task;
 use App\Models\TaskList;
 use App\Models\Team;
 use App\Models\User;
@@ -15,6 +14,7 @@ use App\Services\TaskRecurrenceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** EA-3 E-03 and E-05: people who leave a team stop holding its tasks; due-soon reminders go once per due date. */
@@ -148,7 +148,7 @@ class DepartedMembersTest extends TestCase
         [, $member, $list] = $this->team();
         $task = $list->tasks()->create(['title' => 'Due', 'status' => 'todo', 'assignee_id' => $member->id, 'due_date' => now()->addDay()]);
         $member->notifications()->create([
-            'id' => (string) \Illuminate\Support\Str::uuid(), 'type' => TaskDueSoonNotification::class,
+            'id' => (string) Str::uuid(), 'type' => TaskDueSoonNotification::class,
             'data' => ['task_id' => $task->id, 'title' => 'Task due soon'],
         ]);
 

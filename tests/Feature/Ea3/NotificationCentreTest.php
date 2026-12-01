@@ -4,6 +4,7 @@ namespace Tests\Feature\Ea3;
 
 use App\Livewire\NotificationBell;
 use App\Livewire\Tasks\TaskDetail;
+use App\Models\Task;
 use App\Models\TaskList;
 use App\Models\User;
 use App\Notifications\TaskAssignedNotification;
@@ -18,7 +19,7 @@ class NotificationCentreTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @return array{0: User, 1: TaskList, 2: \App\Models\Task} */
+    /** @return array{0: User, 1: TaskList, 2: Task} */
     private function withNotifications(int $count = 2): array
     {
         $user = User::factory()->withPersonalTeam()->create();
