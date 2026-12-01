@@ -402,11 +402,15 @@ class NotifyEventsTest extends TestCase
         $payload = ['platform' => 'tasks', 'event' => 'task.assigned', 'company_uuid' => self::UUID, 'recipient' => ['email' => 'a@b.test'], 'data' => [], 'idempotency_key' => 'k'];
 
         $release = [];
+        $failed = [];
         foreach ([1, 2, 3] as $attempt) {
             $queueJob = \Mockery::mock(QueueJob::class);
             $queueJob->shouldReceive('attempts')->andReturn($attempt);
             $queueJob->shouldReceive('release')->andReturnUsing(function ($delay) use (&$release) {
                 $release[] = $delay;
+            });
+            $queueJob->shouldReceive('fail')->andReturnUsing(function ($e) use (&$failed, $attempt) {
+                $failed[] = [$attempt, $e->getMessage()];
             });
             $job = new SendNotifyEvent($payload);
             $job->setJob($queueJob);
@@ -414,6 +418,8 @@ class NotifyEventsTest extends TestCase
         }
 
         $this->assertSame([60, 300], $release, 'released twice with backoff; the third failure is abandoned, not released');
+        // EA-3 E-11: the abandoned event is marked failed, so it reaches failed_jobs; the address is not in the reason.
+        $this->assertSame([[3, 'Dot.Notify did not accept the task.assigned event after 3 tries.']], $failed);
     }
 
     public function test_a_permanent_refusal_is_not_retried(): void

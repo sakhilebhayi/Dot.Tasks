@@ -7,12 +7,14 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 /**
  * Delivers one event to Dot.Notify off the request path, and only after the transaction that raised it has
  * committed. Retries (3 tries, with backoff) while Notify is down, gives up quietly on a refusal, and never
- * throws: an email that cannot be sent must not break anything.
+ * throws: an email that cannot be sent must not break anything. After the last try it is marked failed, so it
+ * lands in failed_jobs for the Guardian's watch (EA-3 E-11).
  * Needs a queue worker (php artisan queue:work); with QUEUE_CONNECTION=sync it runs inline.
  */
 class SendNotifyEvent implements ShouldQueue
@@ -66,6 +68,9 @@ class SendNotifyEvent implements ShouldQueue
 
             if ($this->job) {
                 Log::warning('Dot.Notify event abandoned after repeated failures.', ['event' => $this->payload['event'] ?? null]);
+                // EA-3 E-11: recorded in failed_jobs (the worker logs it), where the Guardian's failed-jobs check sees
+                // it. fail() marks the job failed without throwing, so nothing else is disturbed.
+                $this->fail(new RuntimeException('Dot.Notify did not accept the '.($this->payload['event'] ?? 'unknown').' event after '.$this->tries.' tries.'));
             }
         } catch (Throwable) {
             // Nothing a notification email does may fail the worker.
