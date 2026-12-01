@@ -23,6 +23,7 @@
     <php>
         <env name="DOT_CRON_ESSENTIAL_ONLY" value="false"/>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_URL" value="http://localhost"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="SECURITY_CSP_REPORT_ONLY" value="false"/>
