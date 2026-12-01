@@ -1,27 +1,23 @@
 /*
-Dot.Tasks brand theme for Laravel's Markdown mail components. Matches guest.blade.php's :root
-tokens (--ink, --mustard, --amber, --paper). Hardcoded hex throughout — email clients don't
-reliably support CSS custom properties. Uses the platform's own existing --amber-ink token for
-links (already a deep, AA-contrast-safe amber — no new color needed here, unlike most sibling
-platforms).
+Dot.Tasks mail theme (EA-3 E-14): DESIGN.md "The Job Card", ink on stone. Hex values, not custom properties
+(email clients ignore them). Stone page (#F3F3F0), white sheet with a hairline border (#E2E2DC), ink text (#171815),
+secondary ink (#5E605A, 6:1 on stone), an ink button with white text. No images, no logo: the wordmark is text.
+The green (#1C7C54) means done in the product, so it is not used for actions here.
 */
-
-/* Base */
 
 body,
 body *:not(html):not(style):not(br):not(tr):not(code) {
     box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+    font-family: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
     position: relative;
 }
 
 body {
     -webkit-text-size-adjust: none;
-    background-color: #f1e8d2;
-    color: #6b5d42;
+    background-color: #f3f3f0;
+    color: #171815;
     height: 100%;
-    line-height: 1.4;
+    line-height: 1.5;
     margin: 0;
     padding: 0;
     width: 100% !important;
@@ -31,115 +27,75 @@ p,
 ul,
 ol,
 blockquote {
-    line-height: 1.4;
+    font-size: 16px;
+    line-height: 1.5;
+    margin-top: 0;
     text-align: start;
 }
 
 a {
-    color: #8a5800;
+    color: #171815;
+    text-decoration: underline;
 }
-
-a img {
-    border: none;
-}
-
-/* Typography */
 
 h1 {
-    color: #241c0c;
-    font-size: 19px;
-    font-weight: bold;
+    color: #171815;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
     margin-top: 0;
     text-align: start;
 }
 
-h2 {
-    font-size: 16px;
-    font-weight: bold;
-    margin-top: 0;
-    text-align: start;
-}
-
+h2,
 h3 {
-    font-size: 14px;
-    font-weight: bold;
+    color: #171815;
+    font-size: 16px;
+    font-weight: 600;
     margin-top: 0;
-    text-align: left;
+    text-align: start;
 }
 
 p {
-    font-size: 16px;
-    line-height: 1.5em;
-    margin-top: 0;
-    text-align: left;
+    color: #171815;
+    margin-bottom: 16px;
 }
 
 p.sub {
-    font-size: 12px;
+    font-size: 13px;
 }
 
 img {
     max-width: 100%;
 }
 
-/* Layout */
-
-.wrapper {
-    -premailer-cellpadding: 0;
-    -premailer-cellspacing: 0;
-    -premailer-width: 100%;
-    background-color: #f1e8d2;
-    margin: 0;
-    padding: 0;
-    width: 100%;
-}
-
-.content {
-    -premailer-cellpadding: 0;
-    -premailer-cellspacing: 0;
-    -premailer-width: 100%;
-    margin: 0;
-    padding: 0;
-    width: 100%;
-}
-
-/* Header */
-
-.header {
-    background-color: #241c0c;
-    padding: 32px 0;
-    text-align: center;
-}
-
-.header a {
-    color: #faf6ec;
-    font-size: 19px;
-    font-weight: bold;
-    text-decoration: none;
-}
-
-/* Logo (unused today — no <img> in message.blade.php, see that file's comment) */
-
-.logo {
-    height: 40px;
-    margin-top: 0;
-    margin-bottom: 0;
-    max-height: 40px;
-    width: auto;
-}
-
-/* Body */
-
+.wrapper,
+.content,
 .body {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1e8d2;
-    border-bottom: 1px solid #f1e8d2;
-    border-top: 1px solid #f1e8d2;
+    background-color: #f3f3f0;
     margin: 0;
     padding: 0;
     width: 100%;
+}
+
+.body {
+    border: hidden !important;
+}
+
+.header {
+    padding: 32px 0 20px;
+    text-align: center;
+}
+
+.header a {
+    color: #171815;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-decoration: none;
 }
 
 .inner-body {
@@ -147,75 +103,62 @@ img {
     -premailer-cellspacing: 0;
     -premailer-width: 570px;
     background-color: #ffffff;
-    border-color: rgba(36, 28, 12, 0.12);
-    border-radius: 12px;
-    border-width: 1px;
-    box-shadow: 0 1px 3px 0 rgba(36, 28, 12, 0.08), 0 1px 2px -1px rgba(36, 28, 12, 0.08);
+    border: 1px solid #e2e2dc;
+    border-radius: 6px;
     margin: 0 auto;
     padding: 0;
     width: 570px;
 }
 
-.inner-body a {
-    word-break: break-all;
-}
-
-/* Subcopy */
-
 .subcopy {
-    border-top: 1px solid rgba(36, 28, 12, 0.12);
-    margin-top: 25px;
-    padding-top: 25px;
+    border-top: 1px solid #eeeee9;
+    margin-top: 24px;
+    padding-top: 24px;
 }
 
 .subcopy p {
-    font-size: 14px;
-    color: #6b5d42;
+    color: #5e605a;
+    font-size: 13px;
 }
-
-/* Footer */
 
 .footer {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 570px;
     margin: 0 auto;
-    padding: 32px 0 0;
+    padding: 0;
     text-align: center;
     width: 570px;
 }
 
 .footer p {
-    color: #9a8f78;
-    font-size: 12px;
+    color: #5e605a;
+    font-size: 13px;
     text-align: center;
 }
 
 .footer a {
-    color: #9a8f78;
-    text-decoration: underline;
+    color: #5e605a;
 }
-
-/* Tables */
 
 .table table {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    margin: 30px auto;
+    margin: 24px auto;
     width: 100%;
 }
 
 .table th {
-    border-bottom: 1px solid rgba(36, 28, 12, 0.12);
+    border-bottom: 1px solid #e2e2dc;
     margin: 0;
     padding-bottom: 8px;
 }
 
 .table td {
-    color: #6b5d42;
+    color: #171815;
     font-size: 15px;
-    line-height: 18px;
+    line-height: 20px;
     margin: 0;
     padding: 10px 0;
 }
@@ -225,13 +168,11 @@ img {
     padding: 32px;
 }
 
-/* Buttons */
-
 .action {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    margin: 30px auto;
+    margin: 24px auto;
     padding: 0;
     text-align: center;
     width: 100%;
@@ -240,58 +181,48 @@ img {
 
 .button {
     -webkit-text-size-adjust: none;
-    border-radius: 8px;
+    border-radius: 6px;
+    color: #ffffff !important;
     display: inline-block;
+    font-size: 15px;
+    font-weight: 600;
     overflow: hidden;
     text-decoration: none;
-    font-weight: bold;
 }
 
 .button-blue,
-.button-primary {
-    background-color: #f1c62e;
-    border-bottom: 8px solid #f1c62e;
-    border-left: 18px solid #f1c62e;
-    border-right: 18px solid #f1c62e;
-    border-top: 8px solid #f1c62e;
-    color: #241c0c;
-}
-
+.button-primary,
 .button-green,
 .button-success {
-    background-color: #f2a803;
-    border-bottom: 8px solid #f2a803;
-    border-left: 18px solid #f2a803;
-    border-right: 18px solid #f2a803;
-    border-top: 8px solid #f2a803;
-    color: #241c0c;
+    background-color: #171815;
+    border-bottom: 12px solid #171815;
+    border-left: 20px solid #171815;
+    border-right: 20px solid #171815;
+    border-top: 12px solid #171815;
 }
 
 .button-red,
 .button-error {
-    background-color: #dc2626;
-    border-bottom: 8px solid #dc2626;
-    border-left: 18px solid #dc2626;
-    border-right: 18px solid #dc2626;
-    border-top: 8px solid #dc2626;
-    color: #fff;
+    background-color: #be2a23;
+    border-bottom: 12px solid #be2a23;
+    border-left: 20px solid #be2a23;
+    border-right: 20px solid #be2a23;
+    border-top: 12px solid #be2a23;
 }
 
-/* Panels */
-
 .panel {
-    border-left: #f1c62e solid 4px;
-    margin: 21px 0;
+    background-color: #ecece7;
+    border-radius: 6px;
+    margin: 0 0 24px;
 }
 
 .panel-content {
-    background-color: #f1e8d2;
-    color: #6b5d42;
+    color: #171815;
     padding: 16px;
 }
 
 .panel-content p {
-    color: #6b5d42;
+    color: #171815;
 }
 
 .panel-item {
@@ -302,8 +233,6 @@ img {
     margin-bottom: 0;
     padding-bottom: 0;
 }
-
-/* Utilities */
 
 .break-all {
     word-break: break-all;

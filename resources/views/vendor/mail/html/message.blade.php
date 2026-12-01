@@ -1,8 +1,5 @@
 <x-mail::layout>
-{{-- Header --}}
-{{-- No <img> logo here: this platform has no real logo asset today (the codebase inherited
-Dot.Sheet's logo file, tracked separately for a dedicated rebrand fix — see wiki.md) — using a
-styled text wordmark rather than propagating the wrong logo into another surface. --}}
+{{-- Header: the wordmark as text (EA-3 E-14) --}}
 <x-slot:header>
 <x-mail::header :url="config('app.url')">
 {{ config('app.name') }}
@@ -24,8 +21,7 @@ styled text wordmark rather than propagating the wrong logo into another surface
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-&copy; {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}<br>
-{{ __('AI-assisted task execution for the Dot Ecosystem.') }}
+{{ __('Sent by Dot.Tasks, part of the Dot ecosystem by InfoDot.') }}
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>
