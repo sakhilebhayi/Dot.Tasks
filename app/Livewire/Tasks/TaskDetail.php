@@ -24,6 +24,7 @@ use App\Services\TaskCommentService;
 use App\Services\TaskDependencyService;
 use App\Services\TaskEditor;
 use App\Services\TaskFieldValues;
+use App\Services\TaskHistory;
 use App\Services\TaskLabelService;
 use App\Services\TaskPlacement;
 use App\Services\TaskStatusService;
@@ -669,14 +670,25 @@ class TaskDetail extends Component
         $this->replyingTo = $commentId;
     }
 
-    /** People take back their own words. Admins and the owner can tidy any. */
+    /**
+     * People take back their own words, while they may still comment here; admins and the owner can tidy any. Other
+     * people's replies are never deleted with it (EA-1, S-09): a comment someone else answered becomes a "removed"
+     * marker and the thread stays.
+     */
     public function deleteComment(int $commentId): void
     {
         $comment = $this->task?->comments()->find($commentId) ?? abort(404);
-        abort_unless($comment->user_id === auth()->id() || auth()->user()->can('delete', $this->task), 403);
+        $user = auth()->user();
+        abort_unless($user->can('delete', $this->task) || ($comment->user_id === $user->id && $user->can('comment', $this->task)), 403);
 
-        $comment->replies()->delete();
-        $comment->delete();
+        if ($comment->replies()->where(fn ($reply) => $reply->whereNull('user_id')->orWhere('user_id', '!=', $comment->user_id))->exists()) {
+            $comment->update(['body' => TaskComment::REMOVED]);
+        } else {
+            $comment->replies()->delete();
+            $comment->delete();
+        }
+
+        app(TaskHistory::class)->record($this->task, 'comment', 'Removed a comment');
 
         $this->task = $this->task->fresh(self::RELATIONS);
     }
