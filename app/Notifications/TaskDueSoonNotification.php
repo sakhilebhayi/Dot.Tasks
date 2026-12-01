@@ -36,6 +36,8 @@ class TaskDueSoonNotification extends Notification
             'message' => "\"{$this->task->title}\" on \"{$taskList->name}\" is due ".$this->task->due_date->format('M d, Y').'.',
             'task_list_id' => $taskList->id,
             'task_id' => $this->task->id,
+            // The reminder is once per due date (CheckTasksDueSoon); a moved date earns a new one.
+            'due_date' => $this->task->due_date->toDateString(),
             'url' => route('task-lists.show', $taskList),
         ];
     }

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\InfoDot\CompanyEntitlement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Laravel\Jetstream\Events\TeamMemberRemoved;
 use Laravel\Jetstream\Jetstream;
 use Throwable;
 
@@ -213,6 +214,8 @@ class SyncTeamsFromInfoDot
             }
 
             $team->users()->detach($user->id);
+            // EA-3 E-03: the same event as a removal in this app, so their open tasks there are unassigned.
+            TeamMemberRemoved::dispatch($team, $user);
 
             if ($user->current_team_id === $team->id) {
                 $user->forceFill(['current_team_id' => null])->save();
