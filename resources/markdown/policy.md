@@ -14,7 +14,7 @@ BluePin Inc is the responsible party for the personal information Dot.Tasks proc
 
 **Tasks and boards** — the task lists, tasks, subtasks, labels, comments, assignments, priorities, and due dates your team creates and manages on the kanban board.
 
-**AI features** — Dot.Tasks can suggest subtasks for a task and summarise a task's comments, but only when someone with edit rights on that task asks. These features are provided by **Anthropic**, an AI company whose servers are outside South Africa. When you use them, the text involved is sent to Anthropic: for suggested subtasks, the task's title, description and priority; for a summary, the comments on the task with their authors' names, including internal notes if you can see them. We keep a record of each request (the text sent, the answer and the amount used) for 180 days, then delete it. Nothing is sent to Anthropic unless someone uses one of these features, and if the AI service is not set up or not available, the feature does nothing.
+**AI features** — Dot.Tasks can suggest subtasks for a task and summarise a task's comments, but only when someone with edit rights on that task asks. These features are provided by **Anthropic**, an AI company whose servers are outside South Africa. When you use them, the text involved is sent to Anthropic: for suggested subtasks, the task's title, description and priority; for a summary, the comments on the task with their authors' names, including internal notes if you can see them. We keep a record of each request (the text sent, the answer and the amount used) for 180 days, after which it is due for deletion. Nothing is sent to Anthropic unless someone uses one of these features, and if the AI service is not set up or not available, the feature does nothing.
 
 **Technical information** — IP address, browser and device information, and session activity, collected automatically for security and to keep you signed in.
 
@@ -42,9 +42,11 @@ Task lists, tasks, labels, and comments are scoped to your team — we don't sha
 
 - **Your account** is kept until you delete it. You can delete it yourself on your profile page.
 - **Your team's boards, tasks and comments** are kept for as long as the team exists. When a team is deleted, its boards, tasks, comments and attached files are deleted with it.
-- **Deleted tasks** stay on the Removed page, where an admin can restore them, for 90 days. After that they are deleted for good, with their comments and attached files.
-- **Records of AI requests** are kept for 180 days.
-- **The audit log** of changes to how a team is set up is kept for 24 months.
+- **Deleted tasks** stay on the Removed page, where an admin can restore them, for 90 days. After that they are due to be deleted for good, with their comments and attached files.
+- **Records of AI requests** are kept for at least 180 days.
+- **The audit log** of changes to how a team is set up is kept for at least 24 months.
+
+The periods above are the earliest point at which these records become due for deletion. Deletion is done by a scheduled clean-up, so records can stay for some time after that point; they are never kept as a business record once they are due.
 
 When you delete your account, your profile, your private Inbox and any team you own are deleted. Boards you created on other people's teams pass to that team's owner, and your comments on shared tasks stay, shown as from "Former member", because they are part of your team's shared work record. We may keep certain records for longer where the law requires it.
 
