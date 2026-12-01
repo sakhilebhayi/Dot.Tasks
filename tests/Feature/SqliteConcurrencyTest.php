@@ -181,7 +181,9 @@ class SqliteConcurrencyTest extends TestCase
         }
 
         $this->assertSame('ok', $db->selectOne('PRAGMA integrity_check')->integrity_check);
-        $this->assertLessThan(2500, $slowest, 'no operation waited anywhere near the 5 s busy timeout: nothing holds the write lock for long');
+        // Alone this run's slowest operation takes 0.2-0.5 s; on a loaded machine (a full suite beside another one) it
+        // has reached 2.4 s. A write lock held for seconds would push waits to the 5 s busy timeout and fail above.
+        $this->assertLessThan(4500, $slowest, 'no operation waited until the 5 s busy timeout: nothing holds the write lock for long');
     }
 
     /**
