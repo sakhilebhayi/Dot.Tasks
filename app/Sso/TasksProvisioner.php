@@ -3,6 +3,7 @@
 namespace App\Sso;
 
 use App\Actions\Ecosystem\ProvisionUserFromInfoDot;
+use App\Actions\Ecosystem\SyncTeamsFromInfoDot;
 use App\Mail\SsoClaimCodeMail;
 use App\Models\User;
 use Dot\SsoClient\Contracts\UserProvisioner;
@@ -11,8 +12,8 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * What the shared sign-in package needs to know about Tasks' users table. Matching rules and the claim flow live in the
- * package; this class only reads and writes users. It never touches a password, a team membership, two-factor settings
- * or tokens.
+ * package; this class only reads and writes users. It never touches a password, two-factor settings or tokens;
+ * after sign-in it asks InfoDot to confirm the company memberships the person already holds here.
  */
 class TasksProvisioner implements UserProvisioner
 {
@@ -55,7 +56,11 @@ class TasksProvisioner implements UserProvisioner
 
     public function afterSignIn(Authenticatable $user, array $claims): void
     {
-        // Nothing yet: company teams are not in the OIDC token (phase 3/4). The personal workspace is made at creation.
+        // Company teams are not in the OIDC token, so each company this person holds here is re-checked with InfoDot
+        // (EA-1, S-02). Fails safe: an unknown answer changes nothing and never blocks the sign-in.
+        if ($user instanceof User) {
+            app(SyncTeamsFromInfoDot::class)->recheck($user);
+        }
     }
 
     public function sendClaimCode(Authenticatable $user, string $code, int $minutes): void
