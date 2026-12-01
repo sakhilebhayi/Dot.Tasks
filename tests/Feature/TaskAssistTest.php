@@ -89,7 +89,7 @@ class TaskAssistTest extends TestCase
         Http::assertNothingSent();
 
         Carbon::setTestNow('2026-12-01 09:00:00');
-        $this->assertFalse(app(AiClient::class)->overCap());
+        $this->assertFalse(app(AiClient::class)->overCap($f->team->id));
     }
 
     public function test_what_a_call_used_is_counted_both_ways(): void
@@ -189,16 +189,44 @@ class TaskAssistTest extends TestCase
         $this->assertSame(3, $f->task->comments()->count(), 'a summary is shown and never saved');
     }
 
-    public function test_a_summary_never_carries_notes_a_viewer_cannot_read(): void
+    public function test_a_viewer_cannot_send_the_discussion_out_for_a_summary(): void
     {
         $f = $this->teamFixture();
-        TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->admin->id, 'body' => 'Plain one']);
-        TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->admin->id, 'body' => 'Between us', 'internal' => true]);
+        foreach (['One', 'Two', 'Between us'] as $body) {
+            TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->admin->id, 'body' => $body, 'internal' => $body === 'Between us']);
+        }
         $this->answer('{"points":[{"text":"Plain.","comments":[1]}]}');
 
-        $this->panel($f, 'viewer')->call('aiSummary');
+        $this->panel($f, 'viewer')->assertDontSeeHtml('wire:click="aiSummary"')->call('aiSummary')->assertForbidden();
+        $this->panel($f)->assertSeeHtml('wire:click="aiSummary"');
 
-        Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'Plain one') && ! str_contains($request['messages'][0]['content'], 'Between us'));
+        Http::assertNothingSent();
+    }
+
+    public function test_one_company_using_its_allowance_leaves_the_others_theirs(): void
+    {
+        $f = $this->teamFixture();
+        $other = $this->teamFixture();
+        AiBreakdownLog::create(['task_id' => $other->task->id, 'user_id' => $other->editor->id, 'prompt' => 'x', 'tokens_used' => 1000]);
+        $this->answer('{"subtasks":[{"title":"Plan"}]}');
+
+        $this->assertTrue(app(AiClient::class)->overCap($other->team->id));
+        $this->assertFalse(app(AiClient::class)->overCap($f->team->id));
+        $this->panel($f)->call('aiBreakdown')->assertDontSee("this month's AI allowance is used up")->assertSet('suggested', fn ($s) => count($s) === 1);
+    }
+
+    public function test_one_person_is_limited_to_a_few_ai_calls_a_minute(): void
+    {
+        $f = $this->teamFixture();
+        config(['services.anthropic.monthly_token_cap' => 1000000, 'services.anthropic.per_user_per_minute' => 2]);
+        $this->answer('{"subtasks":[{"title":"Plan"}]}');
+
+        $this->panel($f)->call('aiBreakdown')->call('aiBreakdown')->call('aiBreakdown')->assertSee('too many AI requests in a minute');
+        Http::assertSentCount(2);
+
+        $this->travel(61)->seconds();
+        $this->panel($f)->call('aiBreakdown')->assertDontSee('too many AI requests');
+        Http::assertSentCount(3);
     }
 
     public function test_a_summary_with_nothing_traceable_is_refused_not_shown(): void

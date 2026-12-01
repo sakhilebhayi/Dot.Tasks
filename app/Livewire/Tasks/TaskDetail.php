@@ -838,7 +838,8 @@ class TaskDetail extends Component
             return;
         }
 
-        $this->authorize('view', $this->task);
+        // Sends the discussion out to the AI service and spends the company's allowance: people who can edit only.
+        $this->authorize('update', $this->task);
 
         $this->aiError = null;
         $result = app(TaskSummaries::class)->summarise($this->task, auth()->id(), $this->discussion->flatMap(fn (array $t) => [$t['comment'], ...$t['replies']]));
@@ -851,6 +852,7 @@ class TaskDetail extends Component
         return match ($reason) {
             'not_configured' => 'AI has not been set up for this workspace.',
             'over_cap' => "this month's AI allowance is used up.",
+            'rate_limited' => 'too many AI requests in a minute. Please wait a moment and try again.',
             'refused' => 'the AI service declined this request.',
             default => 'the AI service did not return a usable answer. Please try again later.',
         };

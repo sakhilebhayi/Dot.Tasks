@@ -69,8 +69,11 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
         'version' => env('ANTHROPIC_VERSION', '2026-10-21'),
         'timeout' => (int) env('ANTHROPIC_TIMEOUT', 60),
-        // Input plus output tokens a month, across the whole app. AI stays off while this is 0.
+        // Input plus output tokens a month for EACH company (team), so one company cannot use up AI for the others.
+        // AI stays off while this is 0.
         'monthly_token_cap' => (int) env('ANTHROPIC_MONTHLY_TOKEN_CAP', 0),
+        // AI calls (suggest subtasks, summarise) one person may make a minute.
+        'per_user_per_minute' => (int) env('ANTHROPIC_PER_USER_PER_MINUTE', 10),
     ],
 
 ];

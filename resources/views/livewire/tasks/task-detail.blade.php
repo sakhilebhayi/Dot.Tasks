@@ -222,7 +222,7 @@
 
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:24px">
                     <h3 style="font-size:var(--dot-text-body-sm-size);font-weight:600">Comments</h3>
-                    @if($task->comments->count() >= 3)
+                    @if($task->comments->count() >= 3 && auth()->user()->can('update', $task))
                         <button type="button" class="btn small" wire:click="aiSummary" wire:loading.attr="disabled" wire:target="aiSummary">Summarise</button>
                     @endif
                 </div>
