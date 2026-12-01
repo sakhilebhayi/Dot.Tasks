@@ -32,9 +32,11 @@ use App\Models\TaskRule;
 use App\Models\TaskRuleRun;
 use App\Models\TaskTemplate;
 use App\Models\TaskView;
+use App\Notifications\TaskAssignedNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -224,12 +226,15 @@ class TenantSweepTest extends TestCase
             route('task-lists.show', $t->list),
             route('tasks.files', [$t->task, $t->file]),
         ];
+        // A notification is the victim's own (EA-3 E-12): its open link is looked up among the signed-in person's rows.
+        $t->task->taskList->team->owner->notify(new TaskAssignedNotification($t->task));
+        $paths[] = route('notifications.open', DatabaseNotification::query()->value('id'));
         foreach ($paths as $path) {
             $this->actingAs($t->attacker)->get($path)->assertNotFound();
         }
 
         $withRecord = collect(Route::getRoutes())->filter(fn ($r) => str_contains($r->uri(), '{') && in_array('GET', $r->methods()) && ! str_contains($r->uri(), 'livewire') && ! str_contains($r->uri(), 'sanctum') && ! str_contains($r->uri(), 'reset-password') && ! str_contains($r->uri(), 'storage') && ! str_contains($r->uri(), 'teams') && ! str_contains($r->uri(), 'team-invitations') && ! str_contains($r->uri(), 'verify-email') && ! str_contains($r->uri(), 'two-factor') && ! str_starts_with($r->uri(), '_'))->map->uri()->values()->all();
-        $this->assertEqualsCanonicalizing(['lists/{taskList}', 'tasks/{task}/files/{attachment}'], $withRecord);
+        $this->assertEqualsCanonicalizing(['lists/{taskList}', 'notifications/{notification}/open', 'tasks/{task}/files/{attachment}'], $withRecord);
     }
 
     public function test_only_a_short_known_list_of_routes_works_without_signing_in(): void
