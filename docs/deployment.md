@@ -1,20 +1,27 @@
 # Deploying Dot.Tasks
 
-Production target: `https://tasks.infodot.co.za`, on the shared cPanel account that also runs the other Dot apps. This document describes the deploy pipeline in `.github/workflows/`. **Nothing here has been run against a host**: the workflows were written from the InfoDot and Dot.Agents pipelines, checked with actionlint and `bash -n`, and their host scripts were exercised only against a fake local host. The first real run is the first real test.
+Production target: `https://tasks.infodot.co.za`, on the shared cPanel account that also runs the other Dot apps. This document describes the deploy pipeline in `.github/workflows/`.
 
-The pipeline is **inert** until you do the setup below: it only starts when someone dispatches it by hand, and it stops at its first SSH step until the secrets and the host exist. GitHub offers a `workflow_dispatch` workflow in the Actions tab only once the file is on the default branch (`main`); the trunk this pipeline is stacked on, `main`, is not merged there.
+**Production state.** The site is live on this pipeline. The subdomain's document root is the app's own `public/` folder (the docroot move; the app folder is not under the web root). **The production database is a SQLite file.** Deploys are manual (`workflow_dispatch` of `deploy.yml`, from `main`); nothing deploys on a push.
+
+**Backups.** Two layers:
+
+- **Nightly host backup** (not in this repository): InfoDot's `tools/backup-host.sh` runs on the host at 02:40 and backs up every Dot app, this one included; the copies are pulled to the owner's Mac daily. Before an EA deploy, InfoDot's `backups.yml` (mode=run, then mode=verify) takes and checks one on demand.
+- **Pre-deploy snapshot** (this pipeline): every deploy copies the SQLite database with `VACUUM INTO` once maintenance mode is on, checks the copy with `PRAGMA integrity_check`, and only then changes code or runs migrations. See "Database" below.
 
 | Workflow | Runs | What it does |
 |---|---|---|
-| `ci.yml` | every PR, pushes to the trunk; called by `deploy.yml` | PHPUnit on PHP 8.4, in-memory SQLite. The release gate. No Pint, no asset build. |
-| `drift.yml` | manual, **read-only** | Compares every tracked file of `main` with the host's copy (sha256) and prints counts and paths. Run it before the takeover. |
-| `deploy.yml` | manual: `confirm=adopt` once, then `confirm=deploy` | See "What a deploy does". |
+| `ci.yml` | every PR, pushes to `main`; called by `deploy.yml` as its gate | Three jobs on PHP 8.4: **tests** (PHPUnit on in-memory SQLite, including `SqliteConcurrencyTest`, which also runs writer processes against a SQLite file), **postgres** (the same suite on PostgreSQL 16) and **browser** (Dusk against a built app on a SQLite file). No Pint and no deploy-style asset build. |
+| `drift.yml` | manual, **read-only** | Compares every tracked file of `main` with the host's copy (sha256) and prints counts and paths. |
+| `deploy.yml` | manual: `confirm=deploy` (`adopt` was the one-time takeover) | See "What a deploy does". |
 
-Both manual workflows refuse to run from any branch except `main` (the runner builds the frontend and runs the gate from the branch you start it on; the host checks out that same branch). When the trunk lands on `main`, change `DEPLOY_BRANCH` at the top of both files to `main`.
+Both manual workflows refuse to run from any branch except `main`. A deploy ships **the commit the run started on** (`github.sha`): the CI gate tests it, the runner builds the frontend from it, and the host checks out exactly that commit (see "What a deploy does").
 
-## Read this first: what the trunk contains
+**CI concurrency.** `ci.yml`'s group is `ci-<workflow>-<event>-<ref>`. Inside `deploy.yml`'s gate the workflow and event are the caller's (`Deploy to Production`, `workflow_dispatch`), so a release's gate and the push CI of the same commit never cancel each other. Only pull requests cancel an older run of the same branch; every push to `main` runs to the end.
 
-The branch the host runs, `main`, is the unmerged real-time trunk. These open PRs are stacked on it (merge order, bottom first). Deploy the stack, not the trunk alone.
+## History: the stack the first release carried
+
+Kept for reference: the first release carried a trunk with these PRs stacked on it. Their work is on `main` today (for example the `App\Providers` classes from #5 exist).
 
 | PR | Branch | What it adds | Migrations / data |
 |---|---|---|---|
@@ -26,7 +33,7 @@ The branch the host runs, `main`, is the unmerged real-time trunk. These open PR
 | #9 | `feat/task-workflows-collab` | mentions, dependencies, dashboard stats | `tasks.creator_id`, new `task_dependencies` |
 | #10 | `feat/notify-events` | task events to Dot.Notify (queued job) | none |
 
-On the trunk alone, `bootstrap/providers.php` lists `App\Providers\*` classes that **do not exist** (PR #5 shows `POST /login` answering 500 with "Rate limiter [login] is not defined" and registration failing). Laravel skips missing providers silently, so the app boots but sign-in and registration are broken. **Do not deploy before #3 to #5 are merged into the trunk.** (The stack tip was served locally with a production `.env`: `/`, `/login`, `/up` answered 200 and `POST /up` 405 with no debug page.)
+At the time, on the trunk alone, `bootstrap/providers.php` lists `App\Providers\*` classes that **do not exist** (PR #5 shows `POST /login` answering 500 with "Rate limiter [login] is not defined" and registration failing). Laravel skips missing providers silently, so the app boots but sign-in and registration are broken. **Do not deploy before #3 to #5 are merged into the trunk.** (The stack tip was served locally with a production `.env`: `/`, `/login`, `/up` answered 200 and `POST /up` 405 with no debug page.)
 
 Migrations are not run by `adopt` (unless you ask), but **a normal `deploy` always runs them**. The rollback copy contains a SQLite file; it does **not** contain a PostgreSQL or MySQL database.
 
@@ -38,7 +45,7 @@ This app broadcasts over Reverb (`deploy/reverb.service` is for a VPS). Reverb i
 
 - The frontend is built on the runner with no `VITE_REVERB_*` values. The bundle then never creates `window.Echo`, so browsers never open a websocket (checked in `resources/js/echo.js`: it only initialises when `VITE_REVERB_APP_KEY` is set).
 - What stops: the task board stops updating for other people while it is open (resources/views/livewire/tasks/task-board.blade.php subscribes to private-task-list.{id} and does nothing without window.Echo). Nothing else in Tasks is live.
-- Nothing polls: the app has no `wire:poll` and no timers. A page reload (or the next user action) shows the current state. There is no polling fallback in the code to switch on.
+- The open board, list, calendar, timeline, My Day and team views reload themselves every 20 s (`pulse()` in `resources/js/drag.js`; skipped while the tab is hidden, offline, dragging or typing), so other people's changes appear within about 20 s.
 - Set `BROADCAST_CONNECTION=log` in the host `.env`. With `reverb`, every broadcast job is queued for a server that does not exist and fails (the deploy prints a warning when it sees `reverb`). `.env.example` ships `reverb`.
 - To get live updates later you need a host that can run `php artisan reverb:start` under a supervisor, a TLS websocket proxy, and a rebuild with `VITE_REVERB_*` set at build time. That is a separate piece of work, not a setting.
 
@@ -63,6 +70,27 @@ How the write is made safe (copied from the Dot.Agents/Dot.docs pipelines, after
 - `queue:restart` runs after the write so a worker that started before the release exits and the next minute's worker has the new code.
 - The queue worker is cron-driven (`--stop-when-empty --max-time=50`, one per minute), not a daemon. Jobs wait up to a minute for a worker. Do not use the repository's `deploy/queue-worker.*`, `deploy/scheduler.*` files here: they are for a server with systemd or Supervisor.
 
+## Database: SQLite in production
+
+The production database is one SQLite file. Web requests, sessions, the database cache and queue, the cron worker and the scheduler heartbeat all write to it, so `config/database.php` sets the connection up for concurrent writers. Each value can be changed from `.env`; the defaults are the safe ones and need no entry:
+
+| `.env` | Default | Why |
+|---|---|---|
+| `DB_BUSY_TIMEOUT` | `5000` | A writer waits up to 5 s for the lock instead of failing at once with "database is locked". |
+| `DB_JOURNAL_MODE` | `wal` | Readers never block the writer and the writer never blocks readers. Needs a local disk (the cPanel home folder is). Creates `<file>-wal` and `<file>-shm` beside the database. An in-memory database (the test suite) stays in `memory` mode. |
+| `DB_SYNCHRONOUS` | `normal` | The safe pairing with WAL: a power cut can lose the last commit, never corrupt the file. |
+| `DB_TRANSACTION_MODE` | `IMMEDIATE` | A transaction takes the write lock when it begins, so a read-then-write (card placement reads a column and renumbers it; adding a card reads the column's last position) waits its turn instead of failing when it upgrades its lock, which `busy_timeout` cannot help with. `lockForUpdate()` does nothing on SQLite; this is what serialises those writers. |
+
+Proof (`tests/Feature/SqliteConcurrencyTest.php`, runs in CI): six PHP processes boot the app against one SQLite file and move and add cards on one board at the same time (240 operations). With these settings all 240 land, none sees "database is locked", no two cards share a position, `integrity_check` is `ok`, and the slowest single operation waits about 0.3 s. With the old settings (DEFERRED, rollback journal) the same run lost 210 of 240 to "database is locked".
+
+Keep transactions short. Nothing slow runs inside one today: notifications to Dot.Notify, Dot.Analytics and Dot.Files calls and the AI breakdown happen after the commit (queued jobs use `afterCommit`, automations use `DB::afterCommit`). A new transaction must not call out over HTTP, send mail or do file work while it holds the write lock: every other writer waits for it, and after 5 s they fail.
+
+The first request after a deploy switches the file to WAL by itself (the setting is persistent in the file).
+
+**Pre-deploy snapshot.** Every deploy, right after `php artisan down` and before the code changes or a migration runs, copies the database with `VACUUM INTO` (plain PHP PDO; the host needs no `sqlite3` command), opens the copy and requires `PRAGMA integrity_check` = `ok`. The copy is `~/dot-tasks-db-<mode>-<time>.sqlite`, mode 600, outside every web root; the newest three are kept. If the snapshot cannot be taken or does not check out, the site is brought straight back up on the release it was running and the run stops: no code and no migration was changed. The database file inside the tar rollback copy is a hot copy taken while the site was still serving; the snapshot is the restore point.
+
+Restore a snapshot (over SSH, in the app folder): `php artisan down`; `cp ~/dot-tasks-db-<mode>-<time>.sqlite <database file>`; `rm -f <database file>-wal <database file>-shm`; `php artisan up`. Restore the code to the matching release too if a migration changed the schema (the tar copy, or a deploy of the earlier commit).
+
 ## Prerequisites checklist
 
 Do these once, in this order. A box ticked here means the item exists on the host or in GitHub, not just that you decided it.
@@ -77,7 +105,7 @@ Do these once, in this order. A box ticked here means the item exists on the hos
 
 **Database**
 
-- [ ] A database and user for this app, credentials in the host `.env`. Tasks was run on SQLite and on a throwaway PostgreSQL 16 (PR #3). No PR reports a MySQL run. `.env.example` defaults to PostgreSQL. If you use SQLite, the file is inside the app folder: see the download check below.
+- [ ] Production uses SQLite (`DB_CONNECTION=sqlite`; `DB_DATABASE` an absolute path, or unset for `database/database.sqlite`). The suite also runs on PostgreSQL 16 in CI; no MySQL run is reported. `.env.example` defaults to PostgreSQL for development. With the document root on `public/`, the database file is not under the web root.
 
 **The app folder (first install, by hand)**
 
@@ -123,7 +151,7 @@ The pipeline updates a live install; it does not create one. Layout, as on the o
       RewriteRule ^ index.php [L]
   </IfModule>
   ```
-- [ ] The app folder itself must not be downloadable. The smoke check requests `/tasks/.env`, `/tasks/artisan` and `/tasks/database/database.sqlite` and fails the run on a 200. If it does, deny the folder (for example an untracked `.htaccess` in the app folder containing `Require all denied`; not tested on this host) and run again.
+- [ ] The app folder itself must not be downloadable. Once the document root is `public/` (as in production now) it is not under the web root and the probe is skipped. Otherwise the deploy writes a `Require all denied` `.htaccess` into the app folder, and after the release the probe requests `/tasks/.env`, `artisan`, the SQLite file and six more paths. A 200 counts as a leak only when the body really is that file (`APP_KEY=` in `.env`, `SQLite format 3` at the start of the database, `ComposerAutoloaderInit` in `vendor/autoload.php`, ...): the host's bot page and the app's own pages also answer 200 to a runner. Bodies are never printed.
 - [ ] Remove any hand-made cron lines for this app in cPanel (the pipeline installs its own).
 
 **Host `.env` skeleton** (no secret values here; fill them on the host only)
@@ -139,12 +167,9 @@ LOG_CHANNEL=stack
 LOG_STACK=single
 LOG_LEVEL=error
 
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=
-DB_USERNAME=
-DB_PASSWORD=
+DB_CONNECTION=sqlite
+DB_DATABASE=/home/<user>/tasks.infodot.co.za/tasks/database/database.sqlite
+# DB_BUSY_TIMEOUT, DB_JOURNAL_MODE, DB_SYNCHRONOUS, DB_TRANSACTION_MODE: leave unset (safe defaults, see "Database")
 
 SESSION_DRIVER=database
 SESSION_SECURE_COOKIE=true
@@ -214,30 +239,32 @@ Why these values: `QUEUE_CONNECTION`, `CACHE_STORE` and `SESSION_DRIVER` must be
 
 ## Every release after that
 
-Run **Deploy to Production** with `confirm=deploy`, started from `main`. If a PR is merged into the trunk, the next run ships it.
+Run **Deploy to Production** with `confirm=deploy`, started from `main`. It ships the commit `main` pointed at when the run started.
 
 ## What a deploy does
 
-1. **Check the inputs**: `confirm` must be `deploy` or `adopt`; the run must start from `main`.
-2. **CI gate**: the whole of `ci.yml`. Red means nothing was touched. (`ci.yml` declares `cancel-in-progress` for its `ci-<ref>` group: a push to the trunk while a release's gate is running may cancel one of the two, and the release then goes red before it reaches the host. Run it again.)
-3. **Build on the runner** (`npm ci && npm run build`, Node 22), then check `public/build/manifest.json`: every `resources/css|js/...` path an `@vite()` call asks for is a manifest key, and every built file exists and is non-empty.
-4. **On the host**: a rollback copy `~/dot-tasks-<mode>-<time>.tgz` (the newest three kept; excludes `vendor`, `node_modules`, `storage/logs`, `public/build`); maintenance mode; code to `origin/main` (an explicit refspec, so a single-branch checkout works); host-only migration files moved to `~/dot-tasks-quarantine-<time>/`; `composer install --no-dev`; `.env` invariants; the staged build swapped into `public/build` and mirrored into the docroot's `build/`; migrations; targeted cache clears and rebuilds; `php artisan up`.
+1. **Check the inputs**: `confirm` must be `deploy` or `adopt`; the run must start from `main`. The run's commit (`github.sha`) is recorded: it is the one commit tested, built and deployed.
+2. **CI gate**: the whole of `ci.yml` (SQLite, PostgreSQL and Dusk jobs) on that commit. Red means nothing was touched. It runs in its own concurrency group, so a push to `main` cannot cancel it.
+3. **Build on the runner** from that commit (the checkout is verified), `npm ci && npm run build`, Node 22, then check `public/build/manifest.json`: every `resources/css|js/...` path an `@vite()` call asks for is a manifest key, and every built file exists and is non-empty.
+4. **On the host**: a rollback copy `~/dot-tasks-<mode>-<time>.tgz` (the newest three kept; excludes `vendor`, `node_modules`, `storage/logs`, `public/build`); a fetch of `main` and a check that the tested commit is on it (equal to `origin/main`, or behind it with a warning if `main` moved on while the gate ran; anything else stops the run before maintenance mode); maintenance mode; the **SQLite snapshot** (above; a failure brings the site back up and stops); `git reset --hard <tested commit>`, checked afterwards; host-only migration files moved to `~/dot-tasks-quarantine-<time>/`; `composer install --no-dev`; `.env` invariants; the staged build swapped into `public/build` and mirrored into the docroot's `build/`; migrations; targeted cache clears and rebuilds; `php artisan up`.
 5. **Cron lines** (above).
-6. **Smoke check from the runner**: `/` and `/login` answer 200, `/up` answers 200, every built CSS and JS file answers 200 from `/build/`, a `POST /up` (a harmless 405) does not return a debug page, and the app folder is not served. Each page is asked up to three times (the host's edge firewall sometimes refuses a runner IP with 403).
+6. **Smoke check from the runner**: `/` and `/login` answer 200 (or `/login` hands over to `/sso/login`), `/up` answers 200, every built CSS and JS file answers 200 from `/build/`, and a `POST /up` (a harmless 405) does not return a debug page. Each page is asked up to three times (the host's edge firewall sometimes refuses a runner IP with 403).
+7. **App-folder probe**: skipped when the document root is `public/`; otherwise content-aware, as in the checklist above.
 
-Never touched: `.env` (except forcing `APP_DEBUG` and `APP_ENV`), `storage/`, `database/` (including a SQLite file), uploads.
+Never touched: `.env` (except forcing `APP_DEBUG` and `APP_ENV`), `storage/`, `database/` (the SQLite file is only read for the snapshot, and changed by the migrations), uploads.
 
 ## If a run fails
 
-- **Before maintenance mode** (inputs, CI gate, build, SSH, upload, the early host checks): the site is still serving the previous release. The log says so. Fix and re-run.
-- **After maintenance mode started**: the site is left **down on purpose**, with the rollback copy's name in the log, rather than guessing at an automatic rollback. Read the log, fix the cause and re-run the workflow in the same mode (a clean run brings the site up), or restore by hand.
+- **Before maintenance mode** (inputs, CI gate, build, SSH, upload, the early host checks, the tested commit not on `main`): the site is still serving the previous release. The log says so. Fix and re-run.
+- **The SQLite snapshot fails**: the site is brought back up at once on the release it was running (code and database unchanged) and the run is red. Usually disk space or a wrong `DB_DATABASE`; the PHP error is in the log.
+- **After the snapshot** (code, composer, migrations, caches): the site is left **down on purpose**, with the rollback copy's and the snapshot's names in the log, rather than guessing at an automatic rollback. Read the log, fix the cause and re-run the workflow in the same mode (a clean run brings the site up), or restore by hand.
 - **After `php artisan up`** (cron lines or smoke check): the site is serving the new release; the run is red because a cron line could not be written or a check failed. Read the message; the previous crontab is restored if verification failed.
 
 ## Rollback
 
-Code and files only. Over SSH: put the site in maintenance mode, `tar xzf ~/dot-tasks-<mode>-<time>.tgz -C <app folder>` (it restores tracked files, `.env`, `storage/` and a SQLite file as they were), `composer install --no-dev`, rebuild the caches, `php artisan up`. This pipeline always deploys the branch tip, so reverting a release for good means reverting the commit on `main` and deploying that.
+Code and files: over SSH, put the site in maintenance mode, `tar xzf ~/dot-tasks-<mode>-<time>.tgz -C <app folder>` (tracked files, `.env`, `storage/`), `composer install --no-dev`, rebuild the caches, `php artisan up`. A deploy ships the commit its run started on, so reverting a release for good means reverting the commit on `main` and deploying that.
 
-**A migration is not undone by the rollback copy** unless the database is a SQLite file. Restore the database from your own backup, and read the data-changing migrations in the stacked-PR table before you do (several have a `down()` that is lossy or a no-op).
+Database: restore the pre-deploy snapshot as described under "Database" (not the SQLite file from the tar, which is a hot copy). Older points: the nightly host backup. Several migrations have a `down()` that is lossy or a no-op, so restore a snapshot rather than rolling migrations back.
 
 ## How to read the log
 
@@ -248,15 +275,15 @@ Code and files only. Over SSH: put the site in maintenance mode, `tar xzf ~/dot-
 
 ## Known limits
 
-- **Nothing was run against a host.** Untested on the real account: the `find` for the app folder, `rsync` to `public/build.incoming`, `flock`, the real `crontab`, cPanel's LiteSpeed in front of the app, the docroot wiring, the smoke URLs from a GitHub runner.
+- The EA-2 changes (snapshot, pinned commit, content-aware probe) were exercised against a fake local host: a normal deploy, a commit not on `main`, a failing snapshot, `main` moving on during the run, and a takeover of a folder without `.git`. Their first real run is the next release.
 - The shared-crontab block was run against a fake `crontab` (empty first reads, other apps' lines, a stray line, a bad read-back); `flock` itself was not exercised (macOS has none), the real file lock is only as good as the reference pipelines that use it.
 - No Reverb (above): no live updates, by design, until a host that can run it exists.
 - `/up/scheduler` shows whether cron fires; nothing watches it yet. A dead cron stops `tasks:run-rules`, so rules, delays and dated triggers wait.
-- No automated database backup, and no restore automation. The pipeline neither takes nor verifies a database backup; it prints the driver and warns.
+- Database backups: the nightly host backup and the pre-deploy SQLite snapshot (above). Restoring is by hand. For a non-SQLite driver the pipeline takes no snapshot; it prints the driver and warns.
 - After restoring a backup, run `php artisan tasks:verify-restore --connection=restore --against=pgsql`. It checks migrations, row counts, encrypted values against this `APP_KEY`, and a sample of attached files. Attachments are on the disk under `storage/app/private`, so a database backup alone does not bring them back.
 - A deploy always migrates; there is no "deploy without migrating" except in `adopt`.
-- A release deploys the branch tip, not a chosen commit or tag.
+- A release deploys the commit its run started on; there is no way to pick an older commit or tag except reverting on `main`.
 - One server, one crontab, one queue: the worker count is whatever `* * * * *` and `--max-time=50` give you.
-- `ci.yml` is the other PR's file and is not changed here. It runs PHPUnit only; it does not run Pint, PHPStan or an asset build, and it never touches Postgres or MySQL. No stacked PR reports a MySQL run.
+- `ci.yml` runs PHPUnit on SQLite and PostgreSQL and the Dusk browser tests. It does not run Pint or PHPStan (EA-7), and nothing runs on MySQL.
 - `deploy/scheduler.cron` / `scheduler.service` / `scheduler.timer` (PR #9) and `deploy/queue-worker.*` are for a server with its own crontab or systemd; the pipeline installs the cPanel equivalents instead.
-- A deleted task cannot be restored from the app (PR #9 known limits).
+- A removed task is restored from the Removed page within 90 days; the purge after that is a scheduled job that is paused under the essential-only cron order (audit D-01).
