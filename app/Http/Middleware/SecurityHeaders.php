@@ -58,6 +58,7 @@ class SecurityHeaders
     {
         // Local development loads assets from the Vite server (http: and its ws: hot reload).
         $dev = app()->isLocal() ? ' http://localhost:* http://127.0.0.1:*' : '';
+        $infoDot = config('ecosystem.platforms.infodot.url');
 
         return implode('; ', [
             "default-src 'self'",
@@ -68,14 +69,37 @@ class SecurityHeaders
             "font-src 'self' data:",
             // ui-avatars.com: Jetstream's default avatar on the team and profile pages.
             "img-src 'self' data: blob: https://ui-avatars.com",
-            // Reverb (Laravel Echo) websockets for the live task board; local development talks plaintext ws:.
-            "connect-src 'self' wss: https:".(app()->isLocal() ? ' ws: http:' : ''),
+            // Reverb (Laravel Echo) websockets for the live task board and InfoDot, nothing else (EA-1, S-11); local development
+            // talks plaintext ws: to the Vite server.
+            "connect-src 'self'".$this->origins([config('security.realtime_origin'), $infoDot]).(app()->isLocal() ? ' ws: http:' : ''),
             "frame-ancestors 'self'",
             "object-src 'none'",
             "base-uri 'self'",
-            // Sign-in hands over to InfoDot over https; every other form posts here.
-            "form-action 'self' https:",
+            // Sign-in and sign-out hand over to InfoDot (a form's redirect counts); every other form posts here.
+            "form-action 'self'".$this->origins([$infoDot, config('dotsso.issuer')]),
             'report-uri /csp-report',
         ]);
+    }
+
+    /**
+     * Each configured URL reduced to its origin (scheme, host and any port), once each, space-led; anything that is not a
+     * plain URL is dropped, so a bad value narrows the policy rather than widening it.
+     *
+     * @param  list<mixed>  $urls
+     */
+    private function origins(array $urls): string
+    {
+        $origins = [];
+
+        foreach ($urls as $url) {
+            $parts = is_string($url) ? parse_url($url) : false;
+
+            if (is_array($parts) && in_array($parts['scheme'] ?? null, ['https', 'http', 'wss', 'ws'], true)
+                && preg_match('/^[a-z0-9.-]+$/i', $parts['host'] ?? '') === 1) {
+                $origins[] = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+            }
+        }
+
+        return $origins === [] ? '' : ' '.implode(' ', array_unique($origins));
     }
 }

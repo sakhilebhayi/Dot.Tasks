@@ -12,4 +12,13 @@ return [
     | deploy: the browser then reports what the policy would have blocked (to /csp-report) and blocks nothing.
     */
     'csp_report_only' => (bool) env('SECURITY_CSP_REPORT_ONLY', false),
+
+    /*
+    | Where the browser may connect (connect-src) besides this host: the public Reverb websocket for the live board, built from the same
+    | REVERB_HOST/PORT/SCHEME the front end is compiled with (EA-1, S-11). Null when realtime is not configured.
+    */
+    'realtime_origin' => filled(env('REVERB_HOST'))
+        ? (env('REVERB_SCHEME', 'https') === 'https' ? 'wss' : 'ws').'://'.env('REVERB_HOST').':'.(int) env('REVERB_PORT', env('REVERB_SCHEME', 'https') === 'https' ? 443 : 80)
+        : null,
+
 ];

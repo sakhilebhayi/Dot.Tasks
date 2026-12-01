@@ -20,7 +20,9 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Laravel\Fortify\Features;
 use Laravel\Jetstream\Jetstream;
 
+// Throttled per address (EA-1, S-10): every request here asks InfoDot to redeem a code.
 Route::post('/auth/ecosystem', [EcosystemAuthController::class, 'handle'])
+    ->middleware('throttle:30,1')
     ->withoutMiddleware(['Illuminate\Foundation\Http\Middleware\PreventRequestForgery', 'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken', 'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken'])
     ->name('ecosystem.auth');
 
