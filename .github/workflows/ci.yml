@@ -1,8 +1,13 @@
 name: CI
 
-# Runs the test suite on every pull request (whatever its base branch, so stacked
-# PRs are covered) and on pushes to the trunk. The suite uses in-memory SQLite
-# from phpunit.xml and fakes Vite, so no database or asset build is needed.
+# Runs on every pull request (whatever its base branch, so stacked PRs are
+# covered) and on pushes to main. It is also the release gate deploy.yml calls.
+# Jobs:
+#   tests     PHPUnit on in-memory SQLite (phpunit.xml; Vite is faked). It
+#             includes SqliteConcurrencyTest, which also runs writer processes
+#             against a SQLite FILE, as production does.
+#   postgres  the same suite on PostgreSQL 16.
+#   browser   Dusk against a built app on a SQLite file.
 on:
   # Called by deploy.yml as the release gate.
   workflow_call: {}
@@ -10,9 +15,15 @@ on:
     branches: [main]
   pull_request:
 
+# EA-2 O-04: the push CI and a release's gate (deploy.yml calls this file) must
+# never cancel each other. In a called workflow the github context is the
+# caller's, so github.workflow and github.event_name put the gate in its own
+# group ("Deploy to Production"/workflow_dispatch) apart from the push run
+# ("CI"/push). Only pull requests cancel an older run of the same branch; a
+# push to main always runs to the end, so every commit on main has a result.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:

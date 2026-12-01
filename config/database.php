@@ -38,10 +38,20 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Production runs on this SQLite file (EA-2, P-01). Web requests, sessions, the database cache and queue, the
+            // cron worker and the scheduler heartbeat all write to it at the same time, so:
+            //  - busy_timeout: a writer waits up to 5 s for the lock instead of failing at once with "database is locked";
+            //  - WAL: readers never block the writer and the writer never blocks readers (needs a local disk, which the
+            //    cPanel home folder is). An in-memory database (the test suite) silently stays in "memory" mode;
+            //  - synchronous NORMAL: the safe pairing with WAL (a power cut can lose the last commit, never corrupt);
+            //  - IMMEDIATE transactions: a transaction takes the write lock when it begins, so a read-then-write (card
+            //    placement reads the column, then renumbers it) waits its turn instead of failing when it tries to
+            //    upgrade its lock, which busy_timeout cannot help with. lockForUpdate() is a no-op on SQLite; this is
+            //    what serialises those writers. Keep transactions short: nothing slow (HTTP, mail) runs inside one.
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
+            'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
+            'synchronous' => env('DB_SYNCHRONOUS', 'normal'),
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [
