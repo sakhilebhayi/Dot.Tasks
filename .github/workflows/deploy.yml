@@ -47,9 +47,13 @@ name: Deploy to Production
 #      public/build, keep the docroot's build/ in step, migrations, caches.
 #   4. Installs this app's cron lines through the account's shared crontab
 #      (the file every Dot app on this cPanel account writes to):
-#        `schedule:run` -- routes/console.php schedules tasks:check-due-soon (07:00) and
-#        tasks:detect-escalation-candidates (07:30); without this line no due-soon
-#        reminders go out and nothing is proposed for escalation, with no error.
+#        `schedule:run` -- routes/console.php. Under the owner's essential-only cron
+#        order (config/dot_cron.php, `php artisan dot:cron-status`) only the jobs that
+#        send email or notifications run: tasks:check-due-soon (07:00), tasks:run-rules
+#        (every 5 minutes) and the heartbeats. tasks:detect-escalation-candidates,
+#        the purge of removed tasks, the audit prune, the notification prune and the
+#        metrics publish are PAUSED (the Escalations page says so). Without this line
+#        no due-soon reminders go out and no rule runs, with no error.
 #        `queue:work` -- cron-driven (--stop-when-empty --max-time=50, one worker per
 #        minute; cPanel allows no daemon). Queued work: SendNotifyEvent (the Dot.Notify
 #        email events of the open stacked PR) and ShouldBroadcast events.

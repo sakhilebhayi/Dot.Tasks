@@ -1,4 +1,9 @@
 <div>
+    @if($detectionPaused)
+        {{-- EA-3 F-01/E-06: the daily check that proposes escalations is held back by the essential-only cron order. --}}
+        <p role="status" class="alert quiet-alert">Automatic escalation suggestions are paused for now, so no new tasks will appear here on their own.</p>
+    @endif
+
     @if($this->pendingProposals->isEmpty())
         <div class="empty">No tasks awaiting escalation review.</div>
     @endif
