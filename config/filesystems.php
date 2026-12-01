@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Never served by URL: task files go out only through the authorised download route (EA-1, S-11).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

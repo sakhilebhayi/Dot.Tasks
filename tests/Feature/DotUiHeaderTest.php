@@ -405,10 +405,14 @@ class DotUiHeaderTest extends TestCase
             $this->assertFileExists(public_path($src));
         }
 
-        // The policy gained no origin.
+        // The policy gained no origin beyond avatars and the pinned InfoDot hosts (EA-1, S-11 replaced the open https: sources).
         $policy = (string) $response->headers->get('Content-Security-Policy');
         preg_match_all('#https?://[^\s;]+#', $policy, $origins);
-        $this->assertEqualsCanonicalizing(['https://ui-avatars.com'], $origins[0], 'no Google Fonts origin: Roboto is served from this site');
+        $this->assertEqualsCanonicalizing(
+            array_values(array_unique(['https://ui-avatars.com', 'https://infodot.test', (string) config('dotsso.issuer')])),
+            array_values(array_unique($origins[0])),
+            'no Google Fonts origin: Roboto is served from this site'
+        );
 
         // The script tag carries the request's nonce, as every other script on the page does.
         $this->assertMatchesRegularExpression('/<script src="[^"]*dot-ui-core\.min\.js" defer nonce="[^"]+"><\/script>/', $html);

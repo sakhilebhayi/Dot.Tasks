@@ -58,6 +58,17 @@ class Dashboard extends Component
     {
         abort_unless($this->team(), 403);
 
+        $this->guardView();
+    }
+
+    /** `view` is a public property a browser can set: a view this person may not open, or one that does not exist, is Mine. */
+    public function updatedView(): void
+    {
+        $this->guardView();
+    }
+
+    private function guardView(): void
+    {
         if (! in_array($this->view, $this->views, true)) {
             $this->view = 'personal';
         }
@@ -100,6 +111,7 @@ class Dashboard extends Component
     public function data(): array
     {
         $figures = app(DashboardFigures::class);
+        $this->guardView();
 
         return match ($this->view) {
             'team' => $figures->team($this->team(), $this->boardId()),
@@ -254,6 +266,8 @@ class Dashboard extends Component
 
     public function render(): View
     {
+        $this->guardView();
+
         return view('livewire.dashboard');
     }
 }

@@ -28,6 +28,12 @@ class TaskBoardUpdated implements ShouldBroadcast
         return [new PrivateChannel('task-list.'.$this->taskList->id)];
     }
 
+    /** Only which board changed; the listener re-fetches what it is allowed to see (EA-1, S-08). */
+    public function broadcastWith(): array
+    {
+        return ['task_list_id' => $this->taskList->id];
+    }
+
     public function broadcastAs(): string
     {
         return 'board.updated';

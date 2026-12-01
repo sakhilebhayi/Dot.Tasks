@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TaskComment extends Model
 {
+    /** What a removed comment that others had answered leaves behind, so their replies keep their place. */
+    public const REMOVED = 'Comment removed';
+
     protected $fillable = ['task_id', 'user_id', 'body', 'parent_id', 'internal'];
 
     protected $casts = ['internal' => 'boolean'];
@@ -20,6 +23,17 @@ class TaskComment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** A comment outlives its author's account (EA-1); the thread then names them as a former member. */
+    public function authorName(): string
+    {
+        return $this->user?->name ?? 'Former member';
+    }
+
+    public function isRemoved(): bool
+    {
+        return $this->body === self::REMOVED;
     }
 
     public function replies(): HasMany

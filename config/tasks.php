@@ -17,6 +17,9 @@ return [
     /* How long the audit log keeps an entry. */
     'audit_months' => (int) env('TASKS_AUDIT_MONTHS', 24),
 
+    /* How long a record of an AI call (the text sent and the answer) is kept. At least 1. */
+    'ai_log_days' => (int) env('TASKS_AI_LOG_DAYS', 180),
+
     /*
     | The hours of estimated work due in 7 days before the Team page flags a person. There is no calendar of who is
     | available, so this is one number for everyone.

@@ -8,6 +8,7 @@ use App\Services\InfoDot\CompanyEntitlement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Jetstream\Jetstream;
+use Throwable;
 
 /**
  * Applies the companies InfoDot says a person belongs to, on every sign-in.
@@ -63,6 +64,65 @@ class SyncTeamsFromInfoDot
 
             $this->leaveRefusedWorkspace($user, $admitted->keys()->all(), $refused, $personalRefused);
         });
+    }
+
+    /**
+     * The central (OIDC) sign-in carries no company list, so each company this person holds here is asked about one
+     * by one (EA-1, S-02): someone InfoDot no longer lists leaves it, and a role follows InfoDot's. Companies are
+     * never created here, and a person's own local team is never detached (logged instead). Any unknown answer,
+     * including InfoDot being unreachable, leaves that membership exactly as it is and never blocks the sign-in.
+     */
+    public function recheck(User $user): void
+    {
+        if (blank($user->infodot_user_uuid)) {
+            return;
+        }
+
+        try {
+            $entitlement = app(CompanyEntitlement::class);
+            $answers = [];
+
+            // Asked before anything is written, so no write is held open across a network call.
+            foreach ($user->allTeams()->filter(fn (Team $team) => filled($team->infodot_team_uuid) && ! $team->personal_team) as $team) {
+                $answer = $entitlement->membership((string) $team->infodot_team_uuid, (string) $user->infodot_user_uuid);
+
+                if ($answer !== null) {
+                    $answers[] = [$team, $answer];
+                }
+            }
+
+            if ($answers === []) {
+                return;
+            }
+
+            DB::transaction(function () use ($user, $answers) {
+                foreach ($answers as [$team, $answer]) {
+                    if ($team->user_id === $user->id) {
+                        if (! $answer['member']) {
+                            Log::warning('InfoDot no longer lists a company this person owns locally.', ['team_id' => $team->id, 'user_id' => $user->id]);
+                        }
+
+                        continue;
+                    }
+
+                    if (! $answer['member']) {
+                        $team->users()->detach($user->id);
+
+                        if ($user->current_team_id === $team->id) {
+                            $user->forceFill(['current_team_id' => null])->save();
+                        }
+
+                        continue;
+                    }
+
+                    $team->users()->updateExistingPivot($user->id, ['role' => $this->localRole((string) $answer['role'])]);
+                }
+            });
+
+            $this->forgetCachedTeams($user);
+        } catch (Throwable $e) {
+            Log::warning('Re-checking InfoDot memberships failed; access is left as it is.', ['user_id' => $user->id, 'error' => class_basename($e)]);
+        }
     }
 
     /**

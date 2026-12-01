@@ -82,7 +82,10 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringNotContainsString('gstatic', $policy);
         $this->assertMatchesRegularExpression("/font-src 'self' data:(;|$)/", $policy);
         $this->assertMatchesRegularExpression("/img-src [^;]*https:\/\/ui-avatars\.com/", $policy);
-        $this->assertMatchesRegularExpression("/connect-src 'self' wss: https:/", $policy, 'Reverb websockets');
+        $this->assertMatchesRegularExpression("/connect-src 'self'[^;]*https:\\/\\/infodot\\.co\\.za/", $policy, 'InfoDot');
+        $this->assertDoesNotMatchRegularExpression('/connect-src [^;]*(wss|https):(;| |$)/', $policy, 'no open scheme in connect-src');
+        $this->assertMatchesRegularExpression("/form-action 'self' https:\\/\\/infodot\\.co\\.za;/", $policy, 'sign-in and sign-out hand over to InfoDot');
+        $this->assertDoesNotMatchRegularExpression('/form-action [^;]*https:(;| |$)/', $policy, 'no open scheme in form-action');
         $this->assertStringNotContainsString('unsplash', $policy, 'no view loads it, so it is not allowed');
     }
 

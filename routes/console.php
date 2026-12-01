@@ -1,8 +1,9 @@
 <?php
 
-use App\Models\AuditEvent;
 use App\Http\Controllers\SchedulerProbeController;
 use App\Jobs\QueueHeartbeat;
+use App\Models\AiBreakdownLog;
+use App\Models\AuditEvent;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -27,8 +28,8 @@ Schedule::command('tasks:detect-escalation-candidates')->dailyAt('07:30');
 // ANALYTICS_INGEST_SECRET are both set). Quiet hour, UTC, because the snapshot is dated by its UTC day.
 Schedule::command('tasks:publish-metrics')->dailyAt('02:10')->timezone('UTC')->withoutOverlapping();
 
-// The audit log keeps TASKS_AUDIT_MONTHS (default 24).
-Schedule::command('model:prune', ['--model' => [AuditEvent::class]])->dailyAt('03:30')->timezone('UTC')->withoutOverlapping();
+// The audit log keeps TASKS_AUDIT_MONTHS (default 24); records of AI calls keep TASKS_AI_LOG_DAYS (default 180).
+Schedule::command('model:prune', ['--model' => [AuditEvent::class, AiBreakdownLog::class]])->dailyAt('03:30')->timezone('UTC')->withoutOverlapping();
 
 // Delete for good what has been on the Removed page longer than REMOVED_RETENTION_DAYS (default 90).
 // `php artisan tasks:purge-removed --dry-run` reports without deleting.

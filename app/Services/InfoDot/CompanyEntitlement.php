@@ -92,6 +92,52 @@ class CompanyEntitlement
         return $answer;
     }
 
+    /**
+     * Whether a person is still in a company at InfoDot, and in what role (EA-1, S-02): the same read with
+     * `member={their InfoDot uuid}`. InfoDot answers `member: {role: ...}` or `member: null`. An InfoDot that does not
+     * know the question leaves `member` out; that, and any failure, is null (unknown), and unknown never changes access.
+     *
+     * @return array{member: bool, role: ?string}|null
+     */
+    public function membership(string $teamUuid, string $personUuid): ?array
+    {
+        $bearer = config('ecosystem.infodot.secret');
+        $url = $this->url($teamUuid);
+
+        if (! is_string($bearer) || $bearer === '' || $url === null) {
+            return null;
+        }
+
+        try {
+            $response = Http::withToken($bearer)
+                ->acceptJson()
+                ->withHeaders(['X-Dot-Platform' => $this->platform()])
+                ->connectTimeout(2)
+                ->timeout((int) config('ecosystem.entitlement.timeout', 3))
+                ->get($url, ['platform' => $this->platform(), 'member' => $personUuid]);
+
+            $body = $response->successful() ? $response->json() : null;
+        } catch (Throwable $e) {
+            Log::warning('InfoDot membership check gave no answer; access is left as it is.', ['platform' => $this->platform(), 'reason' => class_basename($e)]);
+
+            return null;
+        }
+
+        if (! is_array($body) || ($body['company']['uuid'] ?? null) !== $teamUuid || ! array_key_exists('member', $body)) {
+            Log::warning('InfoDot membership check gave no answer; access is left as it is.', ['platform' => $this->platform(), 'reason' => $response->successful() ? 'no member key' : 'status '.$response->status()]);
+
+            return null;
+        }
+
+        if ($body['member'] === null) {
+            return ['member' => false, 'role' => null];
+        }
+
+        return is_array($body['member']) && is_string($body['member']['role'] ?? null)
+            ? ['member' => true, 'role' => $body['member']['role']]
+            : null;
+    }
+
     /** Where a person manages this platform for their company. */
     public function manageUrl(): string
     {

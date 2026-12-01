@@ -118,11 +118,45 @@ class TaskCollaborationTest extends TestCase
 
         $this->panel($f)->call('deleteComment', $other->id)->assertForbidden();
         $this->panel($f)->call('deleteComment', $own->id);
-        $this->assertNull($own->fresh());
-        $this->assertNull($reply->fresh());
+        $this->assertSame(TaskComment::REMOVED, $own->fresh()->body, 'answered by someone else: a marker stays');
+        $this->assertSame('Reply', $reply->fresh()->body, "someone else's reply is never deleted with it");
 
         $this->panel($f, 'admin')->call('deleteComment', $other->id);
         $this->assertNull($other->fresh());
+    }
+
+    public function test_a_comment_with_only_its_authors_own_replies_goes_entirely(): void
+    {
+        $f = $this->teamFixture();
+        $own = TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->editor->id, 'body' => 'Mine']);
+        $mine = TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->editor->id, 'body' => 'Also mine', 'parent_id' => $own->id]);
+
+        $this->panel($f)->call('deleteComment', $own->id)->assertSee('removed a comment');
+
+        $this->assertNull($own->fresh());
+        $this->assertNull($mine->fresh());
+    }
+
+    public function test_a_removed_comment_shows_a_marker_and_keeps_the_replies_visible(): void
+    {
+        $f = $this->teamFixture();
+        $own = TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->editor->id, 'body' => 'Secret plan']);
+        TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->admin->id, 'body' => 'Good plan', 'parent_id' => $own->id]);
+
+        $this->panel($f)->call('deleteComment', $own->id)
+            ->assertDontSee('Secret plan')
+            ->assertSee(TaskComment::REMOVED)
+            ->assertSee('Good plan');
+    }
+
+    public function test_someone_who_can_no_longer_comment_cannot_delete_their_old_comment(): void
+    {
+        $f = $this->teamFixture();
+        $own = TaskComment::create(['task_id' => $f->task->id, 'user_id' => $f->editor->id, 'body' => 'Mine']);
+        $f->team->users()->updateExistingPivot($f->editor->id, ['role' => 'viewer']);
+
+        $this->panel($f)->call('deleteComment', $own->id)->assertForbidden();
+        $this->assertNotNull($own->fresh());
     }
 
     public function test_a_file_is_attached_and_comes_back_only_to_the_team(): void
