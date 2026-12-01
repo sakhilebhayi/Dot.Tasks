@@ -476,7 +476,7 @@
                         <summary>History</summary>
                     @foreach($task->activities->take(30) as $entry)
                         <div class="history" wire:key="history-{{ $entry->id }}">
-                            <span><b>{{ $entry->user?->name ?? 'Dot.Tasks' }}</b> {{ lcfirst($entry->summary) }}, {{ $entry->created_at->diffForHumans() }}</span>
+                            <span><b>{{ $entry->authorName() }}</b> {{ lcfirst($entry->summary) }}, {{ $entry->created_at->diffForHumans() }}</span>
                         </div>
                     @endforeach
                     </details>

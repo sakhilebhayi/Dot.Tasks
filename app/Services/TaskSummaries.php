@@ -38,7 +38,7 @@ class TaskSummaries
     public function summarise(Task $task, int $userId, Collection $comments): array
     {
         $comments = $comments->values();
-        $lines = $comments->map(fn (TaskComment $comment, int $i) => '['.($i + 1).'] '.$comment->user->name.': '.$comment->body)->implode("\n");
+        $lines = $comments->map(fn (TaskComment $comment, int $i) => '['.($i + 1).'] '.$comment->authorName().': '.$comment->body)->implode("\n");
 
         $answer = $this->client->ask($task, $userId, <<<PROMPT
 Summarise this discussion about the task "{$task->title}" in at most five short points: what was decided, what is still open, and who is waiting on whom. Use only what the comments say. For each point, list the numbers of the comments it comes from.
@@ -58,7 +58,7 @@ PROMPT, self::SCHEMA);
         foreach (is_array($data) ? ($data['points'] ?? []) : [] as $point) {
             $sources = collect(is_array($point) ? ($point['comments'] ?? []) : [])
                 ->map(fn ($number) => is_int($number) ? $comments->get($number - 1) : null)->filter()
-                ->map(fn (TaskComment $comment) => $comment->user->name.', '.$comment->created_at->format('j M'))->unique()->values()->all();
+                ->map(fn (TaskComment $comment) => $comment->authorName().', '.$comment->created_at->format('j M'))->unique()->values()->all();
 
             if ($sources !== [] && is_string($point['text'] ?? null) && trim($point['text']) !== '') {
                 $points[] = ['text' => trim($point['text']), 'sources' => $sources];

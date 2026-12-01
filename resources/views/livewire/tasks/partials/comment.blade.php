@@ -1,6 +1,6 @@
 <div @class(['comment', 'is-reply' => $reply, 'is-note' => $comment->internal]) wire:key="comment-{{ $comment->id }}">
     <div class="comment-who">
-        <b>{{ $comment->user->name }}</b>
+        <b>{{ $comment->authorName() }}</b>
         <span>{{ $comment->created_at->diffForHumans() }}</span>
         @if($comment->internal)<span class="chip wait">Internal</span>@endif
     </div>
