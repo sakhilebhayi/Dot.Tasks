@@ -9,7 +9,7 @@
 
     <x-slot name="content">
         <div class="max-w-xl text-sm text-[var(--muted)]">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+            {{ __('Your account, your private Inbox and any team you own are deleted for good. Boards you made on other teams pass to that team\'s owner, and your comments stay, shown as from a former member. Download your data first if you want a copy.') }}
         </div>
 
         <div class="mt-5">
@@ -25,18 +25,36 @@
             </x-slot>
 
             <x-slot name="content">
-                {{ __('Are you sure you want to delete your account? Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                @php $byEmail = \App\Livewire\Profile\DeleteUserForm::confirmsWithEmail(auth()->user()); @endphp
+                @if ($byEmail)
+                    {{ __('Are you sure you want to delete your account? You sign in through InfoDot, so type your email address to confirm. This cannot be undone.') }}
 
-                <div class="mt-4" x-data="{}" x-on:confirming-delete-user.window="setTimeout(() => $refs.password.focus(), 250)">
-                    <x-input type="password" class="mt-1 block w-3/4"
-                                autocomplete="current-password"
-                                placeholder="{{ __('Password') }}"
-                                x-ref="password"
-                                wire:model="password"
-                                wire:keydown.enter="deleteUser" />
+                    <div class="mt-4" x-data="{}" x-on:confirming-delete-user.window="setTimeout(() => $refs.confirmEmail.focus(), 250)">
+                        <x-input type="email" class="mt-1 block w-3/4"
+                                    autocomplete="off"
+                                    aria-label="{{ __('Your email address') }}"
+                                    placeholder="{{ __('Your email address') }}"
+                                    x-ref="confirmEmail"
+                                    wire:model="confirmEmail"
+                                    wire:keydown.enter="deleteUser" />
 
-                    <x-input-error for="password" class="mt-2" />
-                </div>
+                        <x-input-error for="confirmEmail" class="mt-2" />
+                    </div>
+                @else
+                    {{ __('Are you sure you want to delete your account? Please enter your password to confirm. This cannot be undone.') }}
+
+                    <div class="mt-4" x-data="{}" x-on:confirming-delete-user.window="setTimeout(() => $refs.password.focus(), 250)">
+                        <x-input type="password" class="mt-1 block w-3/4"
+                                    autocomplete="current-password"
+                                    aria-label="{{ __('Password') }}"
+                                    placeholder="{{ __('Password') }}"
+                                    x-ref="password"
+                                    wire:model="password"
+                                    wire:keydown.enter="deleteUser" />
+
+                        <x-input-error for="password" class="mt-2" />
+                    </div>
+                @endif
             </x-slot>
 
             <x-slot name="footer">

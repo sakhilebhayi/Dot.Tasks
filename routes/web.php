@@ -5,6 +5,7 @@ use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuardianHealthController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PersonalDataExportController;
 use App\Http\Controllers\ReadyController;
 use App\Http\Controllers\RealtimeHealthController;
 use App\Http\Controllers\ReportExportController;
@@ -91,6 +92,8 @@ Route::middleware([
     Route::get('/reports/export', ReportExportController::class)->name('reports.export');
     Route::get('/tasks/{task}/files/{attachment}', [TaskFileController::class, 'show'])->name('tasks.files');
     Route::get('/notifications/settings', fn () => view('notifications.settings'))->name('notifications.settings');
+    // "Download my data" on the profile page (EA-1, S-06).
+    Route::get('/user/data-export', PersonalDataExportController::class)->middleware('throttle:5,1')->name('profile.data-export');
 
     // Deleted tasks: list and restore (admins and the owner restore)
     Route::get('/removed', fn () => view('removed.index'))->name('removed.index');

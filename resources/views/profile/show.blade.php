@@ -3,7 +3,7 @@
         <div class="page-head">
             <div>
                 <h1>Profile</h1>
-                <p>Your details, password and sign-in security.</p>
+                <p>Your details, sign-in security and your data.</p>
             </div>
         </div>
         <div>
@@ -31,6 +31,23 @@
 
             <div class="mt-10 sm:mt-0">
                 @livewire('profile.logout-other-browser-sessions-form')
+            </div>
+
+            <x-section-border />
+
+            <div class="mt-10 sm:mt-0">
+                <x-action-section>
+                    <x-slot name="title">{{ __('Your data') }}</x-slot>
+                    <x-slot name="description">{{ __('A copy of what Dot.Tasks holds about you.') }}</x-slot>
+                    <x-slot name="content">
+                        <div class="max-w-xl text-sm text-[var(--muted)]">
+                            {{ __('Your profile, your teams and roles, the tasks you made or hold, your comments and your notification choices, as one JSON file.') }}
+                        </div>
+                        <div class="mt-5">
+                            <a class="btn" href="{{ route('profile.data-export') }}" download>{{ __('Download my data') }}</a>
+                        </div>
+                    </x-slot>
+                </x-action-section>
             </div>
 
             @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
