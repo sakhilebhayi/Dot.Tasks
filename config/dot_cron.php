@@ -17,5 +17,8 @@ return [
     // This platform's scheduled jobs that send email or notifications (matched against the command or name).
     'essential' => [
         'tasks:check-due-soon',
+        // Rules send notifications (a "notify" or "assign" action, approval requests, mentions in a rule comment and
+        // the "a rule did not run" notice). Paused, delayed and retried runs waited forever (EA-3 E-01, owner-approved).
+        'tasks:run-rules',
     ],
 ];
