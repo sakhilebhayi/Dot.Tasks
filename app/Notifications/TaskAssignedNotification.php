@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Task;
 use App\Services\NotificationPreferences;
+use App\Support\TaskLink;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -36,7 +37,7 @@ class TaskAssignedNotification extends Notification
             'message' => "You were assigned \"{$this->task->title}\" on \"{$taskList->name}\".",
             'task_list_id' => $taskList->id,
             'task_id' => $this->task->id,
-            'url' => route('task-lists.show', $taskList),
+            'url' => TaskLink::to($this->task),
         ];
     }
 }

@@ -46,7 +46,7 @@ class TaskCommentNotificationTest extends TestCase
 
         $data = $f->viewer->notifications()->first()->data;
         $this->assertSame('mention', $data['type']);
-        $this->assertSame(route('task-lists.show', $f->list), $data['url']);
+        $this->assertSame(route('task-lists.show', ['taskList' => $f->list, 'task' => $data['task_id']]), $data['url']);
         $this->assertSame($f->task->id, $data['task_id']);
         $this->assertStringContainsString('Editor Person Fixture', $data['message']);
         $this->assertStringContainsString('Fixture task', $data['message']);

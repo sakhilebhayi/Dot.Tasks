@@ -19,13 +19,17 @@ class NotificationPreferences
         'recurring' => 'A repeating task of mine comes round again',
         'approval' => 'An approval is asked of me, or answered',
         'automation' => 'A rule needs my attention',
+        'escalated' => 'A task of mine is escalated',
     ];
 
     /** On unless turned off. The rest wait to be turned on, so a busy board stays quiet. */
     private const ON_BY_DEFAULT = ['assigned', 'mentioned', 'comment', 'due_soon', 'unblocked', 'approval', 'automation'];
 
     /** Dot.Notify carries these by email. The others are in-app only. */
-    public const EMAILED = ['assigned', 'mentioned', 'due_soon'];
+    public const EMAILED = ['assigned', 'mentioned', 'due_soon', 'escalated'];
+
+    /** Email only: there is no in-app notice for these, so the settings page offers just the email switch. */
+    public const EMAIL_ONLY = ['escalated'];
 
     public function wants(User $user, string $event, string $channel = 'app'): bool
     {
@@ -37,7 +41,10 @@ class NotificationPreferences
     public function set(User $user, string $event, string $channel, bool $on): void
     {
         abort_unless(array_key_exists($event, self::EVENTS), 422);
-        abort_unless($channel === 'app' || ($channel === 'email' && in_array($event, self::EMAILED, true)), 422);
+        abort_unless(
+            ($channel === 'app' && ! in_array($event, self::EMAIL_ONLY, true)) || ($channel === 'email' && in_array($event, self::EMAILED, true)),
+            422
+        );
 
         $settings = $user->notification_settings ?? [];
         $settings[$event][$channel] = $on;

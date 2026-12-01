@@ -4,7 +4,9 @@ namespace App\Livewire\Tasks;
 
 use App\Events\TaskEscalated;
 use App\Models\TaskEscalationProposal;
+use App\Services\NotificationPreferences;
 use App\Services\Notify\NotifyClient;
+use App\Support\EssentialCron;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -61,9 +63,11 @@ class EscalationQueue extends Component
         ]);
 
         // There is no in-app notification for an escalation. The email goes to the person whose task it is,
-        // unless they are the one approving it.
+        // unless they are the one approving it, have left the team, or turned the email off.
         $assignee = $proposal->task->assignee;
-        if ($assignee && $assignee->id !== auth()->id()) {
+        if ($assignee && $assignee->id !== auth()->id()
+            && $assignee->belongsToTeam($proposal->task->taskList->team)
+            && app(NotificationPreferences::class)->wants($assignee, 'escalated', 'email')) {
             app(NotifyClient::class)->taskEscalated($proposal->task, $proposal, $assignee);
         }
 
@@ -124,6 +128,8 @@ class EscalationQueue extends Component
 
     public function render(): View
     {
-        return view('livewire.tasks.escalation-queue');
+        return view('livewire.tasks.escalation-queue', [
+            'detectionPaused' => EssentialCron::isPaused('tasks:detect-escalation-candidates'),
+        ]);
     }
 }

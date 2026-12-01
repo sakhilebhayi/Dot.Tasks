@@ -34,3 +34,7 @@ Schedule::command('model:prune', ['--model' => [AuditEvent::class, AiBreakdownLo
 // Delete for good what has been on the Removed page longer than REMOVED_RETENTION_DAYS (default 90).
 // `php artisan tasks:purge-removed --dry-run` reports without deleting.
 Schedule::command('tasks:purge-removed')->dailyAt('03:10')->timezone('UTC')->withoutOverlapping();
+
+// Read notifications go after 90 days, unread after 180 (EA-3 E-13). Maintenance, so paused under the essential-only
+// cron order like the other clean-ups. `php artisan tasks:prune-notifications --dry-run` reports without deleting.
+Schedule::command('tasks:prune-notifications')->dailyAt('03:50')->timezone('UTC')->withoutOverlapping();

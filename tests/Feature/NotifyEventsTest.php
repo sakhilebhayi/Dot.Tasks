@@ -146,7 +146,7 @@ class NotifyEventsTest extends TestCase
         $this->assertSame('Launch board', $json['data']['board_name']);
         $this->assertSame('Olivia Owner Fixture', $json['data']['assigned_by']);
         $this->assertSame('2026-11-12', $json['data']['due_date']);
-        $this->assertSame('https://tasks.infodot.co.za/lists/'.$f->list->id, $json['data']['url']);
+        $this->assertSame('https://tasks.infodot.co.za/lists/'.$f->list->id.'?task='.$f->task->id, $json['data']['url'], 'EA-3 E-12: the email opens the task');
     }
 
     public function test_the_request_uses_a_five_second_timeout(): void
@@ -402,11 +402,15 @@ class NotifyEventsTest extends TestCase
         $payload = ['platform' => 'tasks', 'event' => 'task.assigned', 'company_uuid' => self::UUID, 'recipient' => ['email' => 'a@b.test'], 'data' => [], 'idempotency_key' => 'k'];
 
         $release = [];
+        $failed = [];
         foreach ([1, 2, 3] as $attempt) {
             $queueJob = \Mockery::mock(QueueJob::class);
             $queueJob->shouldReceive('attempts')->andReturn($attempt);
             $queueJob->shouldReceive('release')->andReturnUsing(function ($delay) use (&$release) {
                 $release[] = $delay;
+            });
+            $queueJob->shouldReceive('fail')->andReturnUsing(function ($e) use (&$failed, $attempt) {
+                $failed[] = [$attempt, $e->getMessage()];
             });
             $job = new SendNotifyEvent($payload);
             $job->setJob($queueJob);
@@ -414,6 +418,8 @@ class NotifyEventsTest extends TestCase
         }
 
         $this->assertSame([60, 300], $release, 'released twice with backoff; the third failure is abandoned, not released');
+        // EA-3 E-11: the abandoned event is marked failed, so it reaches failed_jobs; the address is not in the reason.
+        $this->assertSame([[3, 'Dot.Notify did not accept the task.assigned event after 3 tries.']], $failed);
     }
 
     public function test_a_permanent_refusal_is_not_retried(): void

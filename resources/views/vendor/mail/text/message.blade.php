@@ -21,7 +21,7 @@
     {{-- Footer --}}
     <x-slot:footer>
         <x-mail::footer>
-            © {{ date('Y') }} {{ config('app.name') }}. @lang('All rights reserved.')
+            @lang('Sent by Dot.Tasks, part of the Dot ecosystem by InfoDot.')
         </x-mail::footer>
     </x-slot:footer>
 </x-mail::layout>

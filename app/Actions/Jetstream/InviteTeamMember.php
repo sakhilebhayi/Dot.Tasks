@@ -2,19 +2,22 @@
 
 namespace App\Actions\Jetstream;
 
+use App\Mail\TeamInvitation;
 use App\Models\Team;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Laravel\Jetstream\Contracts\InvitesTeamMembers;
 use Laravel\Jetstream\Events\InvitingTeamMember;
 use Laravel\Jetstream\Jetstream;
-use Laravel\Jetstream\Mail\TeamInvitation;
 use Laravel\Jetstream\Rules\Role;
+use Throwable;
 
 class InviteTeamMember implements InvitesTeamMembers
 {
@@ -34,7 +37,20 @@ class InviteTeamMember implements InvitesTeamMembers
             'role' => $role,
         ]);
 
-        Mail::to($email)->send(new TeamInvitation($invitation));
+        // EA-3 E-10: the row is written (and committed) first, then the mail goes. If the mail server refuses, the
+        // invitation is taken back and the admin sees why, instead of a 500 and an invitation nobody was told about.
+        try {
+            Mail::to($email)->send(new TeamInvitation($invitation));
+        } catch (Throwable $e) {
+            $invitation->delete();
+            Log::warning('Team invitation email could not be sent; the invitation was withdrawn.', [
+                'team_id' => $team->id, 'error' => $e->getMessage(),
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => __('The invitation email could not be sent, so nobody was invited. Please try again in a few minutes.'),
+            ])->errorBag('addTeamMember');
+        }
     }
 
     /**

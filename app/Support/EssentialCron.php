@@ -35,6 +35,26 @@ final class EssentialCron
         }
     }
 
+    /**
+     * Whether a scheduled command is held back right now by the essential-only order, so a page can say so
+     * instead of offering something that never happens (EA-3 F-01, E-06).
+     */
+    public static function isPaused(string $command): bool
+    {
+        if (! config('dot_cron.essential_only')) {
+            return false;
+        }
+
+        $command = strtolower(trim($command));
+        foreach (self::needles() as $needle) {
+            if (str_contains($command, $needle)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static function isEssential(Event $event): bool
     {
         $label = strtolower(trim(($event->command ?? '').' '.($event->description ?? '')));

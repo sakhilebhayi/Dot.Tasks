@@ -99,6 +99,9 @@ Route::middleware([
     Route::get('/removed', fn () => view('removed.index'))->name('removed.index');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('/escalations', fn () => view('escalations.index'))->name('escalations.index');
 });

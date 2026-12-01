@@ -1,23 +1,23 @@
 @component('mail::message')
-{{ __('You have been invited to join the :team team!', ['team' => $invitation->team->name]) }}
+# {{ __('Join :team on Dot.Tasks', ['team' => $invitation->team->name]) }}
+
+{{ __(':team uses Dot.Tasks to plan and track its work, and you have been asked to join.', ['team' => $invitation->team->name]) }}
 
 @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::registration()))
-{{ __('If you do not have an account, you may create one by clicking the button below. After creating an account, you may click the invitation acceptance button in this email to accept the team invitation:') }}
+{{ __('New to Dot.Tasks? Create your account first, then come back to this email and accept.') }}
 
 @component('mail::button', ['url' => route('register')])
-{{ __('Create Account') }}
+{{ __('Create your account') }}
 @endcomponent
 
-{{ __('If you already have an account, you may accept this invitation by clicking the button below:') }}
-
+{{ __('Already have an account? Accept here:') }}
 @else
-{{ __('You may accept this invitation by clicking the button below:') }}
+{{ __('Sign in with your InfoDot account and accept:') }}
 @endif
 
-
 @component('mail::button', ['url' => $acceptUrl])
-{{ __('Accept Invitation') }}
+{{ __('Accept the invitation') }}
 @endcomponent
 
-{{ __('If you did not expect to receive an invitation to this team, you may discard this email.') }}
+{{ __('Not expecting this? You can ignore it: nothing happens unless you accept.') }}
 @endcomponent

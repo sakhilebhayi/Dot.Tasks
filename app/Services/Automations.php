@@ -187,9 +187,10 @@ class Automations
     {
         $run->update(['status' => 'failed', 'error' => $reason, 'attempts' => $run->attempts]);
 
+        // EA-3 E-04: only to an author still on the task's team (the notice carries the task title).
         $author = $run->rule->author;
         $task = Task::find($run->task_id);
-        if ($author && $task) {
+        if ($author && $task && $task->taskList && $author->belongsToTeam($task->taskList->team)) {
             $author->notify(new TaskEventNotification($task, 'automation', 'A rule did not run', "\"{$run->rule->name}\" did not run on \"{$task->title}\". {$reason}"));
         }
     }

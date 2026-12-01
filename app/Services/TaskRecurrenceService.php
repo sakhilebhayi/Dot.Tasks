@@ -81,9 +81,14 @@ class TaskRecurrenceService
     /** The rule comes from the occurrence just finished. The details come from the series, so an edit to one occurrence stays with it. */
     protected function makeOccurrence(Task $completedTask, Carbon $nextDueDate, Task $series): Task
     {
+        // EA-3 E-03: someone who has left the team is not handed the next occurrence.
+        $assignee = $series->assignee_id ? $series->assignee : null;
+        $team = $completedTask->taskList?->team;
+        $assigneeId = $assignee && $team && $assignee->belongsToTeam($team) ? $assignee->id : null;
+
         return Task::create([
             'task_list_id' => $completedTask->task_list_id,
-            'assignee_id' => $series->assignee_id,
+            'assignee_id' => $assigneeId,
             'creator_id' => $completedTask->creator_id,
             'title' => $series->title,
             'description' => $series->description,

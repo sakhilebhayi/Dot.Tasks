@@ -41,15 +41,20 @@ name: Deploy to Production
 #      snapshot (VACUUM INTO, then PRAGMA integrity_check on the copy; the
 #      newest three kept, mode 600, outside the web roots; if it fails the site
 #      is brought straight back up on the old release and the run stops, EA-2
-#      O-02), code to the tested SHA, composer install, production invariants (APP_DEBUG forced false; APP_ENV
+#      O-02). Before any of that, the mail guard stops the run when MAIL_MAILER
+#      is log, array or unset (EA-3 E-07). Then code to the tested SHA, composer install, production invariants (APP_DEBUG forced false; APP_ENV
 #      forced to production; warnings, not changes, for an http APP_URL, a
 #      reverb broadcaster, redis or sync drivers), swap in the new
 #      public/build, keep the docroot's build/ in step, migrations, caches.
 #   4. Installs this app's cron lines through the account's shared crontab
 #      (the file every Dot app on this cPanel account writes to):
-#        `schedule:run` -- routes/console.php schedules tasks:check-due-soon (07:00) and
-#        tasks:detect-escalation-candidates (07:30); without this line no due-soon
-#        reminders go out and nothing is proposed for escalation, with no error.
+#        `schedule:run` -- routes/console.php. Under the owner's essential-only cron
+#        order (config/dot_cron.php, `php artisan dot:cron-status`) only the jobs that
+#        send email or notifications run: tasks:check-due-soon (07:00), tasks:run-rules
+#        (every 5 minutes) and the heartbeats. tasks:detect-escalation-candidates,
+#        the purge of removed tasks, the audit prune, the notification prune and the
+#        metrics publish are PAUSED (the Escalations page says so). Without this line
+#        no due-soon reminders go out and no rule runs, with no error.
 #        `queue:work` -- cron-driven (--stop-when-empty --max-time=50, one worker per
 #        minute; cPanel allows no daemon). Queued work: SendNotifyEvent (the Dot.Notify
 #        email events of the open stacked PR) and ShouldBroadcast events.
@@ -310,6 +315,17 @@ jobs:
 
           [ -f .env ] || { echo "::error::$DEPLOY_PATH has no .env. This pipeline updates a LIVE install; a first install needs its own bootstrap (docs/deployment.md)."; exit 1; }
           [ -d public/build.incoming ] || { echo "::error::the staged frontend (public/build.incoming) is missing -- the upload step did not run."; exit 1; }
+
+          # ---- mail guard (EA-3 E-07), before anything changes: team invitations and claim codes are Laravel mail, so a
+          # log/array (or missing) mailer would swallow them unnoticed. Prints the mailer and the sender's domain only
+          # (the local part is masked; no host, user or password is ever printed).
+          MAILER="$(envval MAIL_MAILER)"
+          FROM="$(envval MAIL_FROM_ADDRESS)"
+          [ -n "$FROM" ] || FROM="no-reply@infodot.co.za"
+          echo "== Mail: mailer=${MAILER:-unset}, sender=***@${FROM#*@}"
+          case "$MAILER" in
+            ""|log|array) echo "::error::MAIL_MAILER is '${MAILER:-unset}' in $DEPLOY_PATH/.env: invitation and claim-code emails would never leave the server. Set MAIL_MAILER=smtp and the MAIL_* settings on the host, then run this workflow again. Nothing was changed."; exit 1 ;;
+          esac
 
           # ---- rollback copy, outside every web root; the newest three are kept
           BACKUP="$HOME/dot-tasks-$MODE-$STAMP.tgz"

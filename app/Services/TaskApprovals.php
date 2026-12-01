@@ -46,7 +46,11 @@ class TaskApprovals
         $task = $approval->task;
         $this->history->record($task, 'approval', ($approved ? 'Approved it' : 'Declined it').($note ? ': '.$note : ''));
 
-        $approval->requester?->notify(new TaskEventNotification($task, 'approval', $approved ? 'Approved' : 'Declined', "{$by->name} ".($approved ? 'approved' : 'declined')." \"{$task->title}\"."));
+        // EA-3 E-04: the answer goes back only to a requester still on the team.
+        $requester = $approval->requester;
+        if ($requester && $requester->belongsToTeam($task->taskList->team)) {
+            $requester->notify(new TaskEventNotification($task, 'approval', $approved ? 'Approved' : 'Declined', "{$by->name} ".($approved ? 'approved' : 'declined')." \"{$task->title}\"."));
+        }
 
         if ($approved) {
             app(Automations::class)->fire('approved', $task, "approved:{$approval->id}");

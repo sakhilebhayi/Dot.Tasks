@@ -97,6 +97,23 @@ class TaskDetail extends Component
     public ?string $aiError = null;
 
     /**
+     * A link from a notification or an email (?task=ID, see App\Support\TaskLink) opens that task's panel on arrival.
+     * A task the person may not see, or that is gone, is quietly ignored: the page still loads.
+     */
+    public function mount(): void
+    {
+        $id = request()->query('task');
+        if (! is_string($id) || ! ctype_digit($id)) {
+            return;
+        }
+
+        $task = Task::find((int) $id);
+        if ($task && auth()->user()?->can('view', $task)) {
+            $this->openTask($task->id);
+        }
+    }
+
+    /**
      * Loads a task by ID dispatched from the client via the `open-task`
      * Livewire event (e.g. clicking a card on the board). Without the
      * authorize() call here, any authenticated user could pass an arbitrary
