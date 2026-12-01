@@ -111,8 +111,9 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        // EA-3 E-07: never an example.com sender if the host's .env leaves it out (the deploy also checks MAIL_*).
+        'address' => env('MAIL_FROM_ADDRESS') ?: 'no-reply@infodot.co.za',
+        'name' => env('MAIL_FROM_NAME') ?: (env('APP_NAME') ?: 'Dot.Tasks'),
     ],
 
 ];
