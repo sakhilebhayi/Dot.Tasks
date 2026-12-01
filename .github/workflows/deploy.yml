@@ -4,11 +4,10 @@ name: Deploy to Production
 # from the Actions tab (Use workflow from: main), or
 #   gh workflow run deploy.yml --ref main -f confirm=deploy
 #
-# THIS WORKFLOW IS INERT until the owner sets up hosting. Until the cPanel
-# subdomain, the app folder with its .env, and the repository secrets below
-# exist, a run stops at its first SSH step. GitHub also only offers a
-# workflow_dispatch workflow in the Actions tab once the file is on the
-# repository's default branch (main); this trunk is not merged there yet.
+# Production runs this pipeline (tasks.infodot.co.za; the document root is the
+# app's public/ folder; the database is a SQLite file). Besides the snapshot
+# each deploy takes (step 3), the host has a nightly backup of every Dot app
+# (InfoDot tools/backup-host.sh, 02:40, pulled to the owner's Mac daily).
 #
 # Two modes, chosen by the `confirm` input:
 #   adopt   ONE TIME, for a live folder that is not yet on this pipeline:
@@ -25,18 +24,24 @@ name: Deploy to Production
 #   deploy  Every release after that: needs the checkout on this pipeline.
 #
 # What a run does, in order:
-#   0. Refuses to run from any branch but main (the runner builds the
-#      frontend and runs the CI gate from the branch the run was started on,
-#      the host deploys origin/main: they must be the same code).
-#   1. CI gate (ci.yml): the PHPUnit suite on PHP 8.4 against in-memory SQLite.
-#      ci.yml has no Pint and no asset build; the build is checked in step 2.
+#   0. Refuses to run from any branch but main, and records the commit the run
+#      started on (github.sha). That one commit is tested, built and deployed
+#      (EA-2 O-03): the host checks out exactly that SHA, after checking it is
+#      on origin/main, never whatever origin/main points at by then.
+#   1. CI gate (ci.yml) on that commit: PHPUnit on PHP 8.4 against in-memory
+#      SQLite (plus writer processes on a SQLite file), the same suite on
+#      PostgreSQL 16, and the Dusk browser tests. No Pint and no deploy-style
+#      asset build there; the build is checked in step 2.
 #   2. Builds the frontend on the runner (the host has no Node) with
 #      `npm ci && npm run build`, checks public/build/manifest.json lists every
 #      file an @vite() call in resources/views asks for, and syncs the build to
 #      public/build.incoming on the host. The build gets no VITE_REVERB_*
 #      values, so the bundle never opens a websocket (see REVERB below).
-#   3. On the host: rollback copy, maintenance mode, code to origin/main,
-#      composer install, production invariants (APP_DEBUG forced false; APP_ENV
+#   3. On the host: rollback copy, maintenance mode, a consistent SQLite
+#      snapshot (VACUUM INTO, then PRAGMA integrity_check on the copy; the
+#      newest three kept, mode 600, outside the web roots; if it fails the site
+#      is brought straight back up on the old release and the run stops, EA-2
+#      O-02), code to the tested SHA, composer install, production invariants (APP_DEBUG forced false; APP_ENV
 #      forced to production; warnings, not changes, for an http APP_URL, a
 #      reverb broadcaster, redis or sync drivers), swap in the new
 #      public/build, keep the docroot's build/ in step, migrations, caches.
@@ -56,9 +61,13 @@ name: Deploy to Production
 #      queue:restart so a worker started before the release exits and the next
 #      minute's worker runs the new code.
 #   5. Smoke check from the runner, like a browser: / and /login answer 200,
-#      the built CSS and JS answer 200, /up answers 200, a harmless POST /up (a
-#      405) does not return a debug page, and the app folder itself (.env,
-#      artisan, database/database.sqlite) is not served over HTTP.
+#      the built CSS and JS answer 200, /up answers 200, and a harmless POST /up
+#      (a 405) does not return a debug page.
+#   6. App-folder probe: skipped when the document root is public/ (the app
+#      folder is then not under the web root at all). Otherwise .env, artisan,
+#      the SQLite file and the rest are requested, and a 200 counts as a leak
+#      only when the body really is that file (APP_KEY= in .env, "SQLite
+#      format 3" at the start of the database, ...). Bodies are never printed.
 #
 # A failure after maintenance mode starts LEAVES the site down on purpose, with
 # the rollback copy's name in the log, rather than guessing at an automatic
@@ -76,9 +85,11 @@ name: Deploy to Production
 #   (resources/views/livewire/tasks/task-board.blade.php subscribes to
 #   private-task-list.{id} and does nothing without window.Echo). Nothing else
 #   in Tasks is live.
-# Nothing polls (no wire:poll, no timers): a page reload shows the current
-# state. Set BROADCAST_CONNECTION=log in the host .env, otherwise every
-# broadcast is queued for a Reverb server that does not exist and fails.
+# Without Reverb, the open board, list, calendar, timeline, My Day and team
+# views reload themselves every 20 s (pulse() in resources/js/drag.js), so
+# other people's changes show up within about 20 s. Set
+# BROADCAST_CONNECTION=log in the host .env, otherwise every broadcast is
+# queued for a Reverb server that does not exist and fails.
 #
 # Repository secrets: DEPLOY_HOST (tasks.infodot.co.za), DEPLOY_USER,
 # DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS. DEPLOY_PATH is optional: left unset, the
@@ -104,8 +115,7 @@ permissions:
 env:
   SITE_URL: https://tasks.infodot.co.za
   REPO_URL: https://github.com/sakhilebhayi/Dot.Tasks.git
-  # The branch the host runs. This is the unmerged trunk; when it lands on
-  # main, change this one line to main.
+  # The branch the host runs; only a run started from it may deploy.
   DEPLOY_BRANCH: main
 
 jobs:
@@ -115,20 +125,29 @@ jobs:
     outputs:
       mode: ${{ steps.in.outputs.mode }}
       migrate: ${{ steps.in.outputs.migrate }}
+      sha: ${{ steps.in.outputs.sha }}
     steps:
       - id: in
         env:
           CONFIRM: ${{ github.event.inputs.confirm }}
           MIGRATE_INPUT: ${{ github.event.inputs.migrate }}
+          RUN_REF: ${{ github.ref }}
+          RUN_SHA: ${{ github.sha }}
         run: |
           case "$CONFIRM" in
             deploy|adopt) ;;
             *) echo '::error::Confirmation input must be exactly "deploy" or "adopt" -- aborting.'; exit 1 ;;
           esac
-          if [ "$GITHUB_REF_NAME" != "$DEPLOY_BRANCH" ]; then
-            echo "::error::Started from '$GITHUB_REF_NAME'. Use workflow from branch '$DEPLOY_BRANCH': the build and the CI gate must run on the code the host will check out."
+          if [ "$RUN_REF" != "refs/heads/$DEPLOY_BRANCH" ]; then
+            echo "::error::Started from '$RUN_REF'. Use workflow from branch '$DEPLOY_BRANCH': the build and the CI gate must run on the code the host will check out."
             exit 1
           fi
+          # EA-2 O-03: this commit is what the CI gate tests, the runner builds and the host checks out.
+          if ! printf '%s' "$RUN_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::github.sha is not a commit id: [$RUN_SHA]"; exit 1
+          fi
+          echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"
+          echo "Deploying ${RUN_SHA:0:12} from $DEPLOY_BRANCH"
           echo "mode=$CONFIRM" >> "$GITHUB_OUTPUT"
           # A normal release always migrates; the takeover only on request.
           if [ "$CONFIRM" = "deploy" ] || [ "$MIGRATE_INPUT" = "migrate" ]; then
@@ -149,7 +168,17 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      # The tested commit, so the assets uploaded below are built from the code the host checks out.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.confirm.outputs.sha }}
+
+      - name: Check the checkout is the tested commit
+        env:
+          DEPLOY_SHA: ${{ needs.confirm.outputs.sha }}
+        run: |
+          [ "$(git rev-parse HEAD)" = "$DEPLOY_SHA" ] || { echo "::error::the runner checked out $(git rev-parse HEAD), not ${DEPLOY_SHA}"; exit 1; }
+          echo "Building ${DEPLOY_SHA:0:12}"
 
       - uses: actions/setup-node@v4
         with:
@@ -225,6 +254,27 @@ jobs:
           fi
           echo "APP_PATH=$APP" >> "$GITHUB_ENV"
           echo "App directory: ${APP#/home/}"
+          # Is the document root the app's public/ folder? Then the app folder is not under the web root and the
+          # app-folder probe after the release has nothing to probe (EA-2 O-01). The host's own answer decides, the
+          # .docroot-is-public marker is the fallback; "unknown" (lookup failed) keeps the probe on.
+          DOCROOT_STATE="$(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+              "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              DEPLOY_PATH="$APP" SITE="${{ secrets.DEPLOY_HOST }}" \
+              'bash -s' <<'DOCROOT' || echo unknown
+          APP_REAL="$(cd "$DEPLOY_PATH" 2>/dev/null && pwd -P)" || APP_REAL=""
+          CURRENT_DOCROOT="$(uapi --output=json DomainInfo single_domain_data domain="$SITE" 2>/dev/null | sed -n 's/.*"documentroot" *: *"\([^"]*\)".*/\1/p' | head -1)"
+          if [ -n "$APP_REAL" ] && { [ "$CURRENT_DOCROOT" = "$APP_REAL/public" ] || [ -f "$DEPLOY_PATH/.docroot-is-public" ]; }; then
+            echo public
+          elif [ -n "$CURRENT_DOCROOT" ]; then
+            echo app-folder
+          else
+            echo unknown
+          fi
+          DOCROOT
+          )"
+          case "$DOCROOT_STATE" in public|app-folder) ;; *) DOCROOT_STATE=unknown ;; esac
+          echo "DOCROOT_STATE=$DOCROOT_STATE" >> "$GITHUB_ENV"
+          echo "Document root: $DOCROOT_STATE"
 
       # Staged beside the live build so the swap on the host is two renames,
       # and a failed upload leaves the running site untouched.
@@ -243,6 +293,7 @@ jobs:
               MIGRATE="${{ needs.confirm.outputs.migrate }}" \
               REPO_URL="$REPO_URL" \
               BRANCH="$DEPLOY_BRANCH" \
+              DEPLOY_SHA="${{ needs.confirm.outputs.sha }}" \
               'bash -s' <<'DEPLOY'
           set -euo pipefail
           cd "$DEPLOY_PATH"
@@ -254,6 +305,8 @@ jobs:
           # its own branch, and `git fetch origin <branch>` alone would then
           # leave origin/<branch> unresolved.
           REFSPEC="+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          printf '%s' "$DEPLOY_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::no tested commit id was passed (DEPLOY_SHA=[$DEPLOY_SHA]); nothing was changed."; exit 1; }
+          envval() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d "\"' " || true; }
 
           [ -f .env ] || { echo "::error::$DEPLOY_PATH has no .env. This pipeline updates a LIVE install; a first install needs its own bootstrap (docs/deployment.md)."; exit 1; }
           [ -d public/build.incoming ] || { echo "::error::the staged frontend (public/build.incoming) is missing -- the upload step did not run."; exit 1; }
@@ -264,11 +317,57 @@ jobs:
           chmod 600 "$BACKUP"
           ls -1t "$HOME"/dot-tasks-*.tgz | tail -n +4 | xargs -r rm -f
           echo "== Rollback copy: $BACKUP ($(du -h "$BACKUP" | cut -f1))  [restore: stop writes, tar xzf it over $DEPLOY_PATH]"
-          DBDRIVER="$(grep -E '^DB_CONNECTION=' .env | tail -1 | cut -d= -f2- | tr -d "\"' " || true)"
+          DBDRIVER="$(envval DB_CONNECTION)"
           case "${DBDRIVER:-}" in
-            sqlite) echo "== Database: sqlite. The database file is inside the rollback copy." ;;
+            sqlite) echo "== Database: sqlite. A consistent snapshot is taken once maintenance mode starts (the file inside the tar is a hot copy, not a restore point)." ;;
             *) echo "== Database: ${DBDRIVER:-unset}. It is NOT inside the rollback copy: confirm a database backup exists before migrations run." ;;
           esac
+          DBSNAP=""
+
+          # ---- SQLite snapshot (EA-2 O-02): called right AFTER `artisan down`, so no request writes between the copy
+          # and the migrations, and BEFORE the code changes. `VACUUM INTO` writes a consistent copy even with the WAL in
+          # use (a tar of the file can be torn and misses what is still in the -wal file); the copy must then pass
+          # PRAGMA integrity_check. Plain PHP PDO (the host may have no sqlite3 CLI), independent of the release's code.
+          # The newest three are kept, mode 600, in the home folder (outside every web root).
+          # If it fails, the site is brought straight back up on the release it was running and the run stops.
+          # Restore: php artisan down; cp <snapshot> <database file>; rm -f <database file>-wal <database file>-shm; php artisan up
+          sqlite_snapshot() {
+            [ "${DBDRIVER:-}" = "sqlite" ] || return 0
+            local FILE OUT
+            FILE="$(envval DB_DATABASE)"
+            [ -n "$FILE" ] || FILE="database/database.sqlite"
+            case "$FILE" in /*) ;; *) FILE="$DEPLOY_PATH/$FILE" ;; esac
+            OUT="$HOME/dot-tasks-db-$MODE-$STAMP.sqlite"
+            if ! ( umask 077; DB_FILE="$FILE" DB_OUT="$OUT" $PHP -r '
+                $src = getenv("DB_FILE"); $out = getenv("DB_OUT");
+                if (! is_file($src)) { fwrite(STDERR, "no SQLite file at the DB_DATABASE path\n"); exit(1); }
+                if (file_exists($out)) { fwrite(STDERR, "the snapshot file already exists\n"); exit(1); }
+                try {
+                    $db = new PDO("sqlite:".$src, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 30]);
+                    $db->exec("PRAGMA busy_timeout = 30000");
+                    $db->exec("VACUUM INTO ".$db->quote($out));
+                    $db = null;
+                    $copy = new PDO("sqlite:".$out, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                    $check = $copy->query("PRAGMA integrity_check")->fetchAll(PDO::FETCH_COLUMN);
+                    if ($check !== ["ok"]) { fwrite(STDERR, "integrity_check on the copy: ".implode("; ", array_slice($check, 0, 5))."\n"); exit(1); }
+                    $tables = $copy->prepare("SELECT count(*) FROM sqlite_master WHERE type = ?");
+                    $tables->execute(["table"]);
+                    echo (int) $tables->fetchColumn();
+                } catch (Throwable $e) {
+                    fwrite(STDERR, get_class($e).": ".$e->getMessage()."\n"); exit(1);
+                }
+              ' > "$HOME/.dot-tasks-snapshot.out" ); then
+              rm -f "$OUT" "$HOME/.dot-tasks-snapshot.out"
+              $PHP artisan up || true
+              echo "::error::The SQLite snapshot could not be taken (see above). The site was brought back up on the release it was running; the code and the database were not changed. Rollback copy: $BACKUP."
+              exit 1
+            fi
+            chmod 600 "$OUT"
+            DBSNAP="$OUT"
+            ls -1t "$HOME"/dot-tasks-db-*.sqlite | tail -n +4 | xargs -r rm -f
+            echo "== Database snapshot: $OUT ($(du -h "$OUT" | cut -f1), $(cat "$HOME/.dot-tasks-snapshot.out") tables, integrity_check ok)  [restore: php artisan down; cp it over $FILE; rm -f $FILE-wal $FILE-shm; php artisan up]"
+            rm -f "$HOME/.dot-tasks-snapshot.out"
+          }
 
           # ---- application-folder guard
           # The application folder (the one that holds artisan, .env, database/, storage/, vendor/) sits inside the docroot,
@@ -313,27 +412,42 @@ jobs:
 
           # A failure leaves the site exactly as it is -- DOWN if maintenance
           # mode had started -- and says which, with the way back.
-          trap 'if [ -f storage/framework/down ]; then echo "::error::The deploy failed AFTER maintenance mode started. The site was left DOWN on purpose. Rollback copy: $BACKUP. Inspect the log above (or the newest storage/logs/laravel-*.log on the host) and run this workflow again, or restore the copy and run: php artisan up"; else echo "::error::The deploy failed BEFORE maintenance mode started; the site is still serving the previous release. Rollback copy: $BACKUP."; fi' ERR
+          trap 'if [ -f storage/framework/down ]; then echo "::error::The deploy failed AFTER maintenance mode started. The site was left DOWN on purpose. Rollback copy: $BACKUP. Inspect the log above (or the newest storage/logs/laravel-*.log on the host) and run this workflow again, or restore the copy (and the database snapshot ${DBSNAP:-, none taken}) and run: php artisan up"; else echo "::error::The deploy failed BEFORE maintenance mode started; the site is still serving the previous release. Rollback copy: $BACKUP."; fi' ERR
 
           # Git hooks on the host never run during a release. The Forms host's old
           # checkout carried a Git LFS post-checkout hook but no git-lfs, so its
           # first adopt died on `git checkout` AFTER maintenance mode started.
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
 
-          # ---- code
+          # ---- code (EA-2 O-03): exactly the commit the CI gate tested and the runner built. It must be on
+          # origin/$BRANCH (equal to it, or behind it if main moved on while the gate ran: then the newer commits are
+          # simply not in this release). Checked BEFORE maintenance mode, so a refusal leaves the site as it was.
+          verify_sha() {
+            if ! git cat-file -e "$DEPLOY_SHA^{commit}" 2>/dev/null; then
+              echo "::error::the tested commit ${DEPLOY_SHA:0:12} is not on origin/$BRANCH after the fetch. Nothing was changed."; return 1
+            fi
+            if ! git merge-base --is-ancestor "$DEPLOY_SHA" "origin/$BRANCH"; then
+              echo "::error::the tested commit ${DEPLOY_SHA:0:12} is not in the history of origin/$BRANCH ($(git rev-parse --short "origin/$BRANCH")). Nothing was changed."; return 1
+            fi
+            if [ "$(git rev-parse "origin/$BRANCH")" != "$DEPLOY_SHA" ]; then
+              echo "::warning::origin/$BRANCH moved on to $(git rev-parse --short "origin/$BRANCH") since this run started; deploying the tested ${DEPLOY_SHA:0:12}. Run the workflow again to ship the newer commits."
+            fi
+          }
           if [ ! -d .git ]; then
             if [ "$MODE" != "adopt" ]; then
               echo "::error::$DEPLOY_PATH is not a git checkout yet. Run drift.yml, read it, then run this workflow once with confirm=adopt."; exit 1
             fi
-            $PHP artisan down --retry=30 || true
             git init -q
             git remote add origin "$REPO_URL"
             git fetch -q origin "$REFSPEC"
-            git reset -q "origin/$BRANCH"
-            echo "== Tracked files that differ on the host (replaced by origin/$BRANCH; copies are in the rollback tar):"
+            verify_sha || { rm -rf .git; exit 1; }
+            $PHP artisan down --retry=30 || true
+            sqlite_snapshot
+            git reset -q "$DEPLOY_SHA"
+            echo "== Tracked files that differ on the host (replaced by ${DEPLOY_SHA:0:12}; copies are in the rollback tar):"
             git status --short | grep -v '^??' || echo "   (none)"
             git checkout -q -- .
-            git checkout -q -B "$BRANCH" "origin/$BRANCH"
+            git checkout -q -B "$BRANCH" "$DEPLOY_SHA"
           else
             echo "== Current release: $(git rev-parse --short HEAD)"
             if [ "$MODE" = "adopt" ]; then
@@ -346,15 +460,18 @@ jobs:
               echo "== Host history kept on local branch $KEEP (also inside the rollback copy)."
               echo "== Remote before: $(git remote get-url origin 2>/dev/null | sed 's#//[^@/]*@#//#' || echo none)"
               if git remote get-url origin >/dev/null 2>&1; then git remote set-url origin "$REPO_URL"; else git remote add origin "$REPO_URL"; fi
-              echo "== Tracked files that differ or are deleted on the host (replaced by origin/$BRANCH; copies are in the rollback tar):"
+              echo "== Tracked files that differ or are deleted on the host (replaced by ${DEPLOY_SHA:0:12}; copies are in the rollback tar):"
               git status --short | grep -v '^??' | head -40 || echo "   (none)"
             fi
             git fetch -q origin "$REFSPEC"
+            verify_sha || exit 1
             $PHP artisan down --retry=30 || true
-            git reset --hard "origin/$BRANCH"
-            git checkout -q -B "$BRANCH" "origin/$BRANCH"
+            sqlite_snapshot
+            git reset --hard "$DEPLOY_SHA"
+            git checkout -q -B "$BRANCH" "$DEPLOY_SHA"
           fi
-          echo "== Code: $(git rev-parse --short HEAD) ($BRANCH)"
+          [ "$(git rev-parse HEAD)" = "$DEPLOY_SHA" ] || { echo "::error::the host is at $(git rev-parse --short HEAD), not the tested ${DEPLOY_SHA:0:12}."; false; }
+          echo "== Code: $(git rev-parse --short HEAD) (tested commit, on $BRANCH)"
 
           # ---- files on the host that the branch does not have
           # Untracked files survive a takeover on purpose (.env, uploads, local
@@ -406,7 +523,6 @@ jobs:
           echo "== APP_ENV forced to production: $(grep '^APP_ENV=' .env | tail -1)"
           # Not changed here (each is a choice about this host), but never silent.
           if grep -qE '^APP_URL=http://' .env; then echo "::warning::APP_URL is http://, not https://; set it to the https address."; fi
-          envval() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d "\"' " || true; }
           if [ "$(envval BROADCAST_CONNECTION)" = "reverb" ]; then
             echo "::warning::BROADCAST_CONNECTION=reverb, but Reverb cannot run on shared cPanel: every broadcast is queued for a server that is not there and fails. Set BROADCAST_CONNECTION=log (live updates stay off either way)."
           fi
@@ -616,33 +732,63 @@ jobs:
           else
             echo "No debug page on POST $SITE_URL/up ($(wc -c < "$WORK/probe.html" | tr -d ' ') bytes)"
           fi
-          # The app folder sits inside the docroot: its .env, artisan and a
-          # SQLite file must not be downloadable (Dot.Central's health check
-          # does the same for its database file).
-          APPDIR="$(basename "$APP_PATH")"
-          for LEAK in ".env" "artisan" "database/database.sqlite"; do
-            CODE=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' "$SITE_URL/$APPDIR/$LEAK" || true)
-            if [ "$CODE" = "200" ]; then echo "::error::$SITE_URL/$APPDIR/$LEAK answered 200: the application folder is readable over HTTP."; FAILED=1; else echo "Not served: $SITE_URL/$APPDIR/$LEAK (${CODE:-no response})"; fi
-          done
+          # The app folder (.env, artisan, the SQLite file) is probed by the next step.
           rm -rf "$WORK"
           [ "$FAILED" -eq 0 ] || { echo "::error::Smoke check failed: the deploy is NOT healthy."; exit 1; }
           echo "== Smoke check passed."
 
-      # The application folder must not answer over HTTP. Runs after `php artisan up` and the smoke check, so it can
-      # only turn a finished run red, never leave the site down. Status codes only: nothing is read or printed.
-      # 200 is a leak; 301/302/403/404 are fine (a redirect is the app routing an unknown path to its login).
+      # The application folder must not answer over HTTP (EA-2 O-01). Runs after `php artisan up` and the smoke check,
+      # so it can only turn a finished run red, never leave the site down.
+      # Skipped when the document root is the app's public/ folder: the app folder is then not under the web root.
+      # Otherwise each path is fetched (the first 64 KB at most) into a temporary file, and a 200 counts as a leak only
+      # when the body really is that file: the host's bot page and the app's own pages also answer 200 to a runner.
+      # Bodies are never printed and are deleted; the log shows the status and the verdict only.
       - name: Probe the application folder from outside
+        if: ${{ !cancelled() && env.APP_PATH != '' }}
         run: |
           set -uo pipefail
+          if [ "${DOCROOT_STATE:-unknown}" = "public" ]; then
+            echo "== App-folder probe: skipped (the document root is the app's public/ folder; the app folder is not served)."
+            exit 0
+          fi
           KEY="$(basename "$APP_PATH")"
+          case "$KEY" in
+            ""|"/"|*.*) echo "::warning::App-folder probe skipped: the app folder name is [$KEY], not a folder under the docroot."; exit 0 ;;
+          esac
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          # Does the body look like the real file? Signatures only; nothing is echoed.
+          looks_like() {
+            case "$1" in
+              .env|.env.bak-secrets) grep -aqE '^(APP_KEY|DB_CONNECTION|APP_ENV)=' "$2" ;;
+              artisan) grep -aq 'Illuminate' "$2" && grep -aq 'LARAVEL_START' "$2" ;;
+              composer.json) grep -aq '"laravel/framework"' "$2" ;;
+              composer.lock) grep -aq '"content-hash"' "$2" ;;
+              *.sqlite) [ "$(head -c 15 "$2")" = "SQLite format 3" ] ;;
+              *.log) grep -aqE '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:]+[^]]*\] [A-Za-z0-9_-]+\.(DEBUG|INFO|NOTICE|WARNING|ERROR|CRITICAL|ALERT|EMERGENCY):' "$2" ;;
+              vendor/autoload.php) grep -aq 'ComposerAutoloaderInit' "$2" ;;
+              phpunit.xml) grep -aq '<phpunit' "$2" ;;
+              *) return 0 ;;
+            esac
+          }
           EXPOSED=""
           for P in .env .env.bak-secrets artisan composer.json composer.lock database/database.sqlite storage/logs/laravel.log vendor/autoload.php phpunit.xml; do
-            CODE=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE_URL/$KEY/$P" || true)
-            echo "$KEY/$P -> ${CODE:-000}"
-            if [ "$CODE" = "200" ]; then EXPOSED="$EXPOSED $P"; fi
+            BODY="$WORK/body"
+            rm -f "$BODY"
+            CODE=$(curl -s -m 15 -r 0-65535 -o "$BODY" -w '%{http_code}' "$SITE_URL/$KEY/$P" || true)
+            case "$CODE" in
+              200|206)
+                if [ -s "$BODY" ] && looks_like "$P" "$BODY"; then
+                  echo "$KEY/$P -> $CODE, and the body IS the file"; EXPOSED="$EXPOSED $P"
+                else
+                  echo "$KEY/$P -> $CODE, but the body is not the file (a bot page or the app answering)"
+                fi ;;
+              *) echo "$KEY/$P -> ${CODE:-000}" ;;
+            esac
+            rm -f "$BODY"
           done
           if [ -n "$EXPOSED" ]; then
-            echo "::error::The application folder is readable over HTTP at $SITE_URL/$KEY/ for:$EXPOSED. Put 'Require all denied' in its .htaccess (InfoDot: App Folder Guard workflow) and redeploy."
+            echo "::error::The application folder is readable over HTTP at $SITE_URL/$KEY/ for:$EXPOSED. Put 'Require all denied' in its .htaccess (InfoDot: App Folder Guard workflow) or move the document root to public/, and redeploy."
             exit 1
           fi
-          echo "== Application folder not readable over HTTP (9 paths, none answered 200)."
+          echo "== Application folder not readable over HTTP (9 paths checked, none served the real file)."
