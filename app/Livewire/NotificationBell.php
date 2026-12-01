@@ -34,7 +34,16 @@ class NotificationBell extends Component
         unset($this->notifications, $this->unreadCount);
     }
 
+    /**
+     * Something elsewhere on the page changed the notifications: only the count and list are read again. (This was
+     * wired to markAllAsRead, so any refresh silently marked everything read; EA-3 E-12.)
+     */
     #[On('notifications-refresh')]
+    public function refreshCount(): void
+    {
+        unset($this->notifications, $this->unreadCount);
+    }
+
     public function markAllAsRead(): void
     {
         auth()->user()->unreadNotifications->markAsRead();

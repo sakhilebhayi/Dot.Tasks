@@ -146,7 +146,7 @@ class NotifyEventsTest extends TestCase
         $this->assertSame('Launch board', $json['data']['board_name']);
         $this->assertSame('Olivia Owner Fixture', $json['data']['assigned_by']);
         $this->assertSame('2026-11-12', $json['data']['due_date']);
-        $this->assertSame('https://tasks.infodot.co.za/lists/'.$f->list->id, $json['data']['url']);
+        $this->assertSame('https://tasks.infodot.co.za/lists/'.$f->list->id.'?task='.$f->task->id, $json['data']['url'], 'EA-3 E-12: the email opens the task');
     }
 
     public function test_the_request_uses_a_five_second_timeout(): void

@@ -54,7 +54,7 @@ class EssentialCronTest extends TestCase
     /** The jobs that must keep running under the owner's order, and the ones that must not, by name. */
     private const KEPT = ['scheduler-heartbeat', 'queue-heartbeat', 'tasks:check-due-soon', 'tasks:run-rules'];
 
-    private const PAUSED = ['tasks:detect-escalation-candidates', 'tasks:publish-metrics', 'tasks:purge-removed', 'model:prune'];
+    private const PAUSED = ['tasks:detect-escalation-candidates', 'tasks:publish-metrics', 'tasks:purge-removed', 'model:prune', 'tasks:prune-notifications'];
 
     private function find(Schedule $schedule, string $name): Event
     {

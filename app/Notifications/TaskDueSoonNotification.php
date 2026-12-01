@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Task;
 use App\Services\NotificationPreferences;
+use App\Support\TaskLink;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -38,7 +39,7 @@ class TaskDueSoonNotification extends Notification
             'task_id' => $this->task->id,
             // The reminder is once per due date (CheckTasksDueSoon); a moved date earns a new one.
             'due_date' => $this->task->due_date->toDateString(),
-            'url' => route('task-lists.show', $taskList),
+            'url' => TaskLink::to($this->task),
         ];
     }
 }

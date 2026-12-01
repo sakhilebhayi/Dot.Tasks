@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Services\NotificationPreferences;
+use App\Support\TaskLink;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -39,7 +40,7 @@ class NewCommentNotification extends Notification
             'task_list_id' => $taskList->id,
             'task_id' => $this->task->id,
             'comment_id' => $this->comment?->id,
-            'url' => route('task-lists.show', $taskList),
+            'url' => TaskLink::to($this->task),
         ];
     }
 }

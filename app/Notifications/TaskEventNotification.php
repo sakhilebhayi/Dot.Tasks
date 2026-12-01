@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Task;
 use App\Services\NotificationPreferences;
+use App\Support\TaskLink;
 use Illuminate\Notifications\Notification;
 
 /** Something happened to a task this person is part of. */
@@ -26,7 +27,7 @@ class TaskEventNotification extends Notification
             'message' => $this->message,
             'task_list_id' => $this->task->task_list_id,
             'task_id' => $this->task->id,
-            'url' => route('task-lists.show', $this->task->task_list_id),
+            'url' => TaskLink::to($this->task),
         ];
     }
 }

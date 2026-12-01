@@ -5,7 +5,15 @@
                 <h1>Notifications</h1>
                 <p>Task assignments, comments, and due-date reminders.</p>
             </div>
-            <div class="page-actions"><a class="btn" href="{{ route('notifications.settings') }}">Settings</a></div>
+            <div class="page-actions">
+                @if(auth()->user()->unreadNotifications()->exists())
+                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                        @csrf
+                        <button type="submit" class="btn quiet">Mark all read</button>
+                    </form>
+                @endif
+                <a class="btn" href="{{ route('notifications.settings') }}">Settings</a>
+            </div>
         </div>
 
         @if($notifications->isEmpty())
@@ -16,16 +24,24 @@
         @else
             <div class="rows">
                 @foreach($notifications as $notification)
-                    <a class="row" href="{{ $notification->data['url'] ?? '#' }}">
+                    <div class="row">
                         @if(!$notification->read_at)
-                            <span class="swatch" style="background:var(--go);border-radius:50%"></span>
+                            <span class="swatch" style="background:var(--go);border-radius:50%" role="img" aria-label="Unread"></span>
                         @endif
-                        <span class="row-main">
+                        <a class="row-main" style="color:inherit;text-decoration:none" href="{{ route('notifications.open', $notification->id) }}">
                             <b>{{ $notification->data['title'] ?? 'Notification' }}</b>
                             <span>{{ $notification->data['message'] ?? '' }}</span>
+                        </a>
+                        <span class="row-end">
+                            {{ $notification->created_at->diffForHumans() }}
+                            @if(!$notification->read_at)
+                                <form method="POST" action="{{ route('notifications.read', $notification->id) }}" style="display:inline">
+                                    @csrf
+                                    <button type="submit" class="link" style="font-size:var(--dot-text-caption-size)">Mark read</button>
+                                </form>
+                            @endif
                         </span>
-                        <span class="row-end">{{ $notification->created_at->diffForHumans() }}</span>
-                    </a>
+                    </div>
                 @endforeach
             </div>
             <div style="margin-top:12px">{{ $notifications->links() }}</div>

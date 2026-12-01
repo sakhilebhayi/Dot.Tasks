@@ -8,6 +8,7 @@ use App\Models\TaskComment;
 use App\Models\TaskEscalationProposal;
 use App\Models\TaskList;
 use App\Models\User;
+use App\Support\TaskLink;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -96,7 +97,7 @@ class NotifyClient
             'board_name' => (string) $list?->name,
             'assigned_by' => (string) ($assignedBy?->name ?? ''),
             'due_date' => $task->due_date?->toDateString() ?? '',
-            'url' => $this->boardUrl($list),
+            'url' => $this->taskUrl($task),
         ], (string) $task->id, (string) ($task->updated_at?->timestamp ?? 0));
     }
 
@@ -110,7 +111,7 @@ class NotifyClient
             'task_title' => (string) $task->title,
             'board_name' => (string) $list?->name,
             'due_date' => $due,
-            'url' => $this->boardUrl($list),
+            'url' => $this->taskUrl($task),
         ], (string) $task->id, $due);
     }
 
@@ -123,7 +124,7 @@ class NotifyClient
             'task_title' => (string) $task->title,
             'board_name' => (string) $list?->name,
             'owner_name' => (string) ($list?->owner?->name ?? ''),
-            'url' => $this->boardUrl($list),
+            'url' => $this->taskUrl($task),
         ], (string) $task->id, (string) $proposal->id);
     }
 
@@ -136,7 +137,7 @@ class NotifyClient
             'task_title' => (string) $task->title,
             'board_name' => (string) $list?->name,
             'mentioned_by' => (string) $author->name,
-            'url' => $this->boardUrl($list),
+            'url' => $this->taskUrl($task),
         ], (string) $comment->id, (string) $task->id);
     }
 
@@ -260,14 +261,14 @@ class NotifyClient
         ];
     }
 
-    /** Absolute https URL of the board in this app (the same page the in-app notification links to). */
-    private function boardUrl(?TaskList $list): string
+    /** Absolute https URL of the task, open on its board (the same page the in-app notification links to). */
+    private function taskUrl(Task $task): string
     {
-        if (! $list) {
+        if (! $task->task_list_id) {
             return '';
         }
 
-        return preg_replace('#^http://#i', 'https://', route('task-lists.show', $list)) ?? '';
+        return preg_replace('#^http://#i', 'https://', TaskLink::to($task)) ?? '';
     }
 
     private function circuitOpen(): bool
