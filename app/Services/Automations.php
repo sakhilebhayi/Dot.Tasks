@@ -322,11 +322,24 @@ class Automations
         foreach (TaskRule::where('trigger', 'overdue')->where('enabled', true)->with('team')->get() as $rule) {
             Today::use($rule->team?->timezone);
 
+            // EA-5 (P-06): a plain comparison on the date (so its index can be used), and only tasks this rule has not
+            // already handled for their current due date. Without that, the same first 500 were read every five minutes
+            // and anything past them was never reached.
+            $key = match (DB::connection()->getDriverName()) {
+                'mysql', 'mariadb' => "concat('overdue:', tasks.id, ':', date_format(tasks.due_date, '%Y-%m-%d'))",
+                'pgsql' => "'overdue:' || tasks.id || ':' || to_char(tasks.due_date, 'YYYY-MM-DD')",
+                default => "'overdue:' || tasks.id || ':' || substr(tasks.due_date, 1, 10)",
+            };
+
             $tasks = Task::forTeamUnscoped($rule->team_id)
                 ->when($rule->task_list_id, fn ($q) => $q->where('tasks.task_list_id', $rule->task_list_id))
                 ->whereNotNull('tasks.due_date')
-                ->whereDate('tasks.due_date', '<', Today::date())
+                ->where('tasks.due_date', '<', Today::date()->toDateString())
                 ->where('tasks.status', '!=', 'done')
+                ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('task_rule_runs')
+                    ->where('task_rule_runs.task_rule_id', $rule->id)
+                    ->whereColumn('task_rule_runs.task_id', 'tasks.id')
+                    ->whereRaw('task_rule_runs.event_key = '.$key))
                 ->limit(500)->get();
 
             foreach ($tasks as $task) {

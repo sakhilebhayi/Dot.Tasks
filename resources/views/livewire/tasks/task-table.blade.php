@@ -1,4 +1,8 @@
 <div>
+    {{-- EA-5 (P-04): the option lists every cell select draws from, written once (resources/js/drag.js fills a select when it is used). --}}
+    <template data-lazy-options="status">@foreach($this->columns as $option)<option value="{{ $option->id }}">{{ $option->name }}</option>@endforeach</template>
+    <template data-lazy-options="assignee"><option value="">Nobody</option>@foreach($this->members as $member)<option value="{{ $member->id }}">{{ $member->name }}</option>@endforeach</template>
+    <template data-lazy-options="priority">@foreach(array_reverse(\App\Models\Task::PRIORITIES) as $p)<option value="{{ $p }}">{{ ucfirst($p) }}</option>@endforeach</template>
     @include('livewire.tasks.partials.task-filters', ['extras' => 'list'])
 
     <div class="filters">

@@ -133,12 +133,20 @@ function boardLive(listId) {
     };
 }
 
+// EA-5 (P-03): every 20 seconds the page asks one cheap question (has anything on these tasks changed?) and reloads
+// itself only when the answer is yes, instead of reloading the whole view every time.
 function pulse(seconds = 20) {
     return {
-        init() {
-            this.timer = setInterval(() => {
+        async init() {
+            this.stamp = await this.$wire.boardStamp().catch(() => null);
+            this.timer = setInterval(async () => {
                 const busy = document.hidden || document.body.classList.contains('offline') || document.body.classList.contains('dragging') || document.activeElement?.matches('input, textarea, select');
-                if (!busy) this.$wire.refreshBoard();
+                if (busy) return;
+                const stamp = await this.$wire.boardStamp().catch(() => null);
+                if (stamp === null || stamp !== this.stamp) {
+                    this.stamp = stamp;
+                    this.$wire.refreshBoard();
+                }
             }, seconds * 1000);
             this.catchUp = () => this.$wire.refreshBoard();
             window.addEventListener('connection-back', this.catchUp);
@@ -479,6 +487,62 @@ function personList() {
         },
     };
 }
+
+// EA-5 (P-04): the list sends each cell select with only its chosen option. The full list comes from one shared
+// <template> the moment the control is touched (pointer, keyboard or focus, before the browser opens it).
+function fillLazySelect(select) {
+    if (select.dataset.filled === '1') return;
+    const source = document.querySelector(`template[data-lazy-options="${select.dataset.lazy}"]`);
+    if (!source) return;
+    const value = select.value;
+    select.replaceChildren(...[...source.content.children].map((option) => {
+        const copy = option.cloneNode(true);
+        copy.selected = copy.value === value;
+        return copy;
+    }));
+    select.dataset.filled = '1';
+}
+['pointerdown', 'focusin', 'keydown'].forEach((type) => document.addEventListener(type, (event) => {
+    const select = event.target instanceof Element ? event.target.closest('select[data-lazy]') : null;
+    if (select) fillLazySelect(select);
+}, true));
+
+// EA-5 (U-01): a form that talks to the server cannot be sent twice. From the first send its buttons are off and a
+// second send is swallowed until the answer arrives (or 15 seconds pass, if it never does), so a slow connection and a
+// second tap no longer make a duplicate task, comment or column.
+const busyForms = new Set();
+
+function releaseForms() {
+    busyForms.forEach((form) => {
+        form.removeAttribute('aria-busy');
+        form.querySelectorAll('button[data-busy-off]').forEach((button) => {
+            button.disabled = false;
+            delete button.dataset.busyOff;
+        });
+    });
+    busyForms.clear();
+}
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || ![...form.attributes].some((attribute) => attribute.name.startsWith('wire:submit'))) return;
+    if (busyForms.has(form)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
+    busyForms.add(form);
+    form.setAttribute('aria-busy', 'true');
+    form.querySelectorAll('button:not([type=button]):not([disabled])').forEach((button) => {
+        button.disabled = true;
+        button.dataset.busyOff = '1';
+    });
+    setTimeout(releaseForms, 15000);
+}, true);
+
+document.addEventListener('livewire:init', () => {
+    window.Livewire.hook('commit', ({ respond }) => respond(() => releaseForms()));
+});
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('dayPlan', dayPlan);

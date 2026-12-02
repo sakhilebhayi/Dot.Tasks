@@ -2,10 +2,10 @@
     @switch($column)
         @case('status')
             @can('move', $task)
-                <select class="select bare" aria-label="Status of {{ $task->title }}" wire:change="saveCell({{ $task->id }}, 'status', $event.target.value)">
-                    @foreach($this->columns as $option)
-                        <option value="{{ $option->id }}" @selected($task->status_id === $option->id)>{{ $option->name }}</option>
-                    @endforeach
+                {{-- EA-5 (P-04): only the chosen option is sent; the rest come from the one shared list when the control is used. --}}
+                <select class="select bare" data-lazy="status" aria-label="Status of {{ $task->title }}" wire:change="saveCell({{ $task->id }}, 'status', $event.target.value)">
+                    @php $chosen = $this->columns->firstWhere('id', $task->status_id); @endphp
+                    @if($chosen)<option value="{{ $chosen->id }}" selected>{{ $chosen->name }}</option>@endif
                 </select>
             @else
                 {{ $this->columns->firstWhere('id', $task->status_id)?->name }}
@@ -13,11 +13,9 @@
             @break
         @case('assignee')
             @can('assign', $task)
-                <select class="select bare" aria-label="Person on {{ $task->title }}" wire:change="saveCell({{ $task->id }}, 'assignee', $event.target.value)">
-                    <option value="">Nobody</option>
-                    @foreach($this->members as $member)
-                        <option value="{{ $member->id }}" @selected($task->assignee_id === $member->id)>{{ $member->name }}</option>
-                    @endforeach
+                <select class="select bare" data-lazy="assignee" aria-label="Person on {{ $task->title }}" wire:change="saveCell({{ $task->id }}, 'assignee', $event.target.value)">
+                    @php $person = $task->assignee_id ? $this->members->firstWhere('id', $task->assignee_id) : null; @endphp
+                    @if($person)<option value="{{ $person->id }}" selected>{{ $person->name }}</option>@else<option value="" selected>Nobody</option>@endif
                 </select>
             @else
                 {{ $task->assignee?->name ?? 'Nobody' }}
@@ -25,10 +23,8 @@
             @break
         @case('priority')
             @can('update', $task)
-                <select class="select bare" aria-label="Priority of {{ $task->title }}" wire:change="saveCell({{ $task->id }}, 'priority', $event.target.value)">
-                    @foreach(array_reverse(\App\Models\Task::PRIORITIES) as $p)
-                        <option value="{{ $p }}" @selected($task->priority === $p)>{{ ucfirst($p) }}</option>
-                    @endforeach
+                <select class="select bare" data-lazy="priority" aria-label="Priority of {{ $task->title }}" wire:change="saveCell({{ $task->id }}, 'priority', $event.target.value)">
+                    <option value="{{ $task->priority }}" selected>{{ ucfirst($task->priority) }}</option>
                 </select>
             @else
                 {{ ucfirst($task->priority) }}

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\TaskAssignedNotification;
 use App\Services\Notify\NotifyClient;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -53,8 +54,11 @@ class TaskEditor
             return;
         }
 
-        $task->update([$field => $value]);
-        $this->history->record($task, 'edit', $this->sentence($field, $value));
+        // EA-5 (F-02): the change and its history are one write; one cannot land without the other.
+        DB::transaction(function () use ($task, $field, $value) {
+            $task->update([$field => $value]);
+            $this->history->record($task, 'edit', $this->sentence($field, $value));
+        });
 
         if ($field === 'due_date') {
             $this->notifier->dueChanged($task);
@@ -82,16 +86,20 @@ class TaskEditor
         }
 
         $wasDue = $task->due_date?->toDateString();
-        $task->update(['start_date' => $start, 'due_date' => $due]);
+
+        DB::transaction(function () use ($task, $start, $due) {
+            $task->update(['start_date' => $start, 'due_date' => $due]);
+
+            $this->history->record($task, 'edit', match (true) {
+                $due === null => 'Took it off the calendar',
+                $start === null || $start === $due => 'Set the due date to '.Carbon::parse($due)->format('M j, Y'),
+                default => 'Scheduled it from '.Carbon::parse($start)->format('M j').' to '.Carbon::parse($due)->format('M j, Y'),
+            });
+        });
+
         if ($wasDue !== $task->fresh()->due_date?->toDateString()) {
             $this->notifier->dueChanged($task);
         }
-
-        $this->history->record($task, 'edit', match (true) {
-            $due === null => 'Took it off the calendar',
-            $start === null || $start === $due => 'Set the due date to '.Carbon::parse($due)->format('M j, Y'),
-            default => 'Scheduled it from '.Carbon::parse($start)->format('M j').' to '.Carbon::parse($due)->format('M j, Y'),
-        });
     }
 
     /** Hand the task to someone on its team, or to nobody. They hear about it, unless they did it themselves. */
@@ -101,8 +109,10 @@ class TaskEditor
             return;
         }
 
-        $task->update(['assignee_id' => $assignee?->id]);
-        $this->history->record($task, 'people', $assignee ? 'Assigned it to '.$assignee->name : 'Left it unassigned');
+        DB::transaction(function () use ($task, $assignee) {
+            $task->update(['assignee_id' => $assignee?->id]);
+            $this->history->record($task, 'people', $assignee ? 'Assigned it to '.$assignee->name : 'Left it unassigned');
+        });
 
         if ($assignee) {
             app(Automations::class)->fire('assigned', $task, "assigned:{$task->id}:{$assignee->id}:".now()->timestamp);

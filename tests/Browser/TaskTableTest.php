@@ -53,6 +53,8 @@ class TaskTableTest extends DuskTestCase
             $this->open($browser, $user, $list);
             $browser->script("const t = document.querySelector('.ghost-input'); t.value = 'Grade the haul road'; t.dispatchEvent(new Event('change', { bubbles: true }));");
             $browser->settle();
+            // A person touches the control before choosing from it (the list fills it then); the driver does not.
+            $browser->script("document.querySelector('[aria-label=\"Priority of Grade the haul road\"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));");
             $browser->select('[aria-label="Priority of Grade the haul road"]', 'urgent')->settle();
 
             $this->assertSame('Grade the haul road', $task->fresh()->title);
