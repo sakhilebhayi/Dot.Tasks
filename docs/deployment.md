@@ -17,6 +17,8 @@ Production target: `https://tasks.infodot.co.za`, on the shared cPanel account t
 
 Both manual workflows refuse to run from any branch except `main`. A deploy ships **the commit the run started on** (`github.sha`): the CI gate tests it, the runner builds the frontend from it, and the host checks out exactly that commit (see "What a deploy does").
 
+**CI jobs (EA-7).** `quality` (Pint, PHPStan level 5 with a baseline that may only fall, `composer validate --strict`, `composer audit --locked`, `npm audit`), `tests` (PHPUnit on in-memory SQLite, plus the SQLite-file concurrency test), `postgres` (the same suite on PostgreSQL 16) and `browser` (Dusk, the axe-core sweep and the dialog keyboard test). Every action is pinned to a commit; Dependabot proposes updates weekly (composer, npm) and monthly (actions). The PHPStan baseline (`phpstan-baseline.neon`) is mostly Livewire `#[Computed]` properties that Larastan cannot see without a Livewire extension, which would be a dependency change and needs approval; fix an error and delete its line, and CI keeps the rest from growing. Logs rotate daily (14 files kept; the deploy changes `LOG_STACK=single` to `daily`), and failed jobs older than 30 days are pruned daily once the cron order allows it.
+
 **CI concurrency.** `ci.yml`'s group is `ci-<workflow>-<event>-<ref>`. Inside `deploy.yml`'s gate the workflow and event are the caller's (`Deploy to Production`, `workflow_dispatch`), so a release's gate and the push CI of the same commit never cancel each other. Only pull requests cancel an older run of the same branch; every push to `main` runs to the end.
 
 ## History: the stack the first release carried
@@ -166,7 +168,7 @@ APP_DEBUG=false
 APP_URL=https://tasks.infodot.co.za
 
 LOG_CHANNEL=stack
-LOG_STACK=single
+LOG_STACK=daily
 LOG_LEVEL=error
 
 DB_CONNECTION=sqlite

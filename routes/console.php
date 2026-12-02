@@ -4,14 +4,9 @@ use App\Http\Controllers\SchedulerProbeController;
 use App\Jobs\QueueHeartbeat;
 use App\Models\AiBreakdownLog;
 use App\Models\AuditEvent;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 // Heartbeats that /up/scheduler and the Guardian read: the first proves cron fires, the second that a worker drains jobs.
 Schedule::call(fn () => Cache::forever(SchedulerProbeController::SCHEDULER_KEY, now()->toIso8601String()))
@@ -37,4 +32,6 @@ Schedule::command('tasks:purge-removed')->dailyAt('03:10')->timezone('UTC')->wit
 
 // Read notifications go after 90 days, unread after 180 (EA-3 E-13). Maintenance, so paused under the essential-only
 // cron order like the other clean-ups. `php artisan tasks:prune-notifications --dry-run` reports without deleting.
+// EA-7 (O-07): failed jobs are kept for 30 days and then removed (not in the essential-only order, so it waits for the owner's cron decision).
+Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('04:10')->timezone('UTC')->withoutOverlapping();
 Schedule::command('tasks:prune-notifications')->dailyAt('03:50')->timezone('UTC')->withoutOverlapping();

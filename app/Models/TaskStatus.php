@@ -14,6 +14,9 @@ class TaskStatus extends Model
 
     protected $fillable = ['task_list_id', 'name', 'category', 'sort_order'];
 
+    /**
+     * @return BelongsTo<TaskList, $this>
+     */
     public function taskList(): BelongsTo
     {
         return $this->belongsTo(TaskList::class);

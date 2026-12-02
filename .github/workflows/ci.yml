@@ -3,6 +3,7 @@ name: CI
 # Runs on every pull request (whatever its base branch, so stacked PRs are
 # covered) and on pushes to main. It is also the release gate deploy.yml calls.
 # Jobs:
+#   quality   Pint, PHPStan (baseline may only fall), composer validate and audit, npm audit.
 #   tests     PHPUnit on in-memory SQLite (phpunit.xml; Vite is faked). It
 #             includes SqliteConcurrencyTest, which also runs writer processes
 #             against a SQLite FILE, as production does.
@@ -25,16 +26,62 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# EA-7 (O-08): the workflow can read the repository and nothing else.
+permissions:
+  contents: read
+
 jobs:
+  # EA-7 (Q-01, Q-02, O-08): style, static analysis (a baseline that may only fall) and known-vulnerable packages gate every change.
+  quality:
+    name: style, static analysis, dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: sqlite3, pdo_sqlite, mbstring, intl, bcmath, curl
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Validate and install dependencies
+        run: |
+          composer validate --strict --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan key:generate
+
+      - name: Pint (style)
+        run: ./vendor/bin/pint --test
+
+      - name: PHPStan (level 5, baseline may only fall)
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Known vulnerabilities in the locked packages
+        run: |
+          composer audit --locked
+          npm audit --omit=dev --audit-level=high
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.4"
           tools: composer:v2
@@ -42,7 +89,7 @@ jobs:
           extensions: sqlite3, pdo_sqlite, mbstring, intl, bcmath, curl
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.composer/cache/files
           key: ${{ runner.os }}-php-8.4-composer-${{ hashFiles('**/composer.lock') }}
@@ -90,16 +137,16 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.4"
           tools: composer:v2
           coverage: none
           extensions: pdo_pgsql, pgsql, mbstring, intl, bcmath, curl
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.composer/cache/files
           key: ${{ runner.os }}-php-8.4-composer-${{ hashFiles('**/composer.lock') }}
@@ -140,16 +187,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.4"
           tools: composer:v2
           coverage: none
           extensions: sqlite3, pdo_sqlite, mbstring, intl, bcmath, curl
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -191,7 +238,7 @@ jobs:
 
       - name: Keep screenshots, console output and logs of a failed run
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dusk-failure
           path: |

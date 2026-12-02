@@ -1,0 +1,823 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: app/Http/Controllers/Auth/EcosystemAuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Dashboard\:\:\$boards\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Dashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Dashboard\:\:\$data\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Dashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Dashboard\:\:\$layout\.$#'
+			identifier: property.notFound
+			count: 11
+			path: app/Livewire/Dashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Dashboard\:\:\$views\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Dashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Dashboard\:\:\$widgets\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Dashboard.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Team given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Dashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Labels\\LabelManager\:\:\$team\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Livewire/Labels/LabelManager.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Team\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Labels/LabelManager.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, int\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Labels/LabelManager.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Landing\:\:\$rack\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Landing.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Landing\:\:\$state\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Landing.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Team\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Landing.php
+
+		-
+			message: '#^Method App\\Livewire\\Profile\\DeleteUserForm\:\:confirmUserDeletion\(\) with return type void returns null but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: app/Livewire/Profile/DeleteUserForm.php
+
+		-
+			message: '#^Result of method Laravel\\Jetstream\\Http\\Livewire\\DeleteUserForm\:\:confirmUserDeletion\(\) \(void\) is used\.$#'
+			identifier: staticMethod.void
+			count: 1
+			path: app/Livewire/Profile/DeleteUserForm.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Reports\:\:\$boards\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Reports.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Reports\:\:\$fields\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Reports.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Reports\:\:\$range\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Reports.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Livewire/Reports.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\BoardColumns\:\:\$columns\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/BoardColumns.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\BoardColumns\:\:columns\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskStatus\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/BoardColumns.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:forTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Tasks/EscalationQueue.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\HeaderSearch\:\:\$boards\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/HeaderSearch.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\HeaderSearch\:\:\$tasks\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/HeaderSearch.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\ManageFields\:\:\$canManage\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/ManageFields.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\ManageRules\:\:\$canManage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/ManageRules.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\ManageTemplates\:\:\$boards\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/ManageTemplates.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\ManageTemplates\:\:\$canManage\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Livewire/Tasks/ManageTemplates.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\ManageTemplates\:\:\$members\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/ManageTemplates.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\ManageTemplates\:\:\$templates\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/ManageTemplates.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\MyDay\:\:\$day\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/MyDay.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\MyDay\:\:\$planIds\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Livewire/Tasks/MyDay.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\MyDay\:\:open\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Task\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/MyDay.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed, Closure\(App\\Models\\Task\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Tasks/MyDay.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:sortBy\(\) expects array\<array\{string, ''asc''\|''desc''\|SortDirection\}\|\(callable\(Illuminate\\Database\\Eloquent\\Model, Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed\)\|string\>\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed\)\|int\|string, Closure\(App\\Models\\Task\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Tasks/MyDay.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Team\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Tasks/MyTasks.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\QuickAdd\:\:\$lists\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Livewire/Tasks/QuickAdd.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\QuickAdd\:\:\$templates\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/QuickAdd.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\RemovedTasks\:\:\$team\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Livewire/Tasks/RemovedTasks.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Team\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Tasks/RemovedTasks.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Team\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Tasks/SmartViews.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskBoard\:\:\$columns\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Livewire/Tasks/TaskBoard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskBoard\:\:\$members\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Livewire/Tasks/TaskBoard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskBoard\:\:\$tasksByStatus\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskBoard.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskBoard\:\:columns\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskStatus\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TaskBoard.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskCalendar\:\:\$anchor\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/Livewire/Tasks/TaskCalendar.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskCalendar\:\:\$columns\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskCalendar.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskCalendar\:\:\$members\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskCalendar.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskCalendar\:\:\$rangeName\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Livewire/Tasks/TaskCalendar.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskCalendar\:\:columns\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskStatus\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TaskCalendar.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskDetail\:\:\$assignableUsers\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskDetail.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskDetail\:\:\$customFields\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskDetail.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskDetail\:\:\$discussion\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskDetail.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskDetail\:\:\$otherBoards\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskDetail.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskDetail\:\:otherBoards\(\) has invalid return type App\\Livewire\\Tasks\\Collection\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskDetail.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$allColumns\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$canDropInGroups\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$columns\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$customFields\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$drawnIds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$groupBy\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$groups\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$members\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$shown\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$sortBy\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTable\:\:\$tasks\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskTable\:\:columns\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskStatus\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskTable\:\:tasks\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Task\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed, Closure\(App\\Models\\Task\)\: App\\Models\\Task given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Tasks/TaskTable.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTimeline\:\:\$columns\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Tasks/TaskTimeline.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTimeline\:\:\$first\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/Livewire/Tasks/TaskTimeline.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTimeline\:\:\$members\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTimeline.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TaskTimeline\:\:\$rows\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TaskTimeline.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskTimeline\:\:columns\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskStatus\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TaskTimeline.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TaskTimeline\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\{task\: App\\Models\\Task, start\: string\|null, due\: string\|null, left\: int\|null, width\: int\|null, late\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{task\: App\\Models\\Task, start\: null, due\: null, left\: null, width\: null, late\: false\}\|array\{task\: App\\Models\\Task, start\: string, due\: string, left\: int\<0, max\>, width\: int, late\: bool\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TaskTimeline.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TeamWork\:\:\$boards\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Tasks/TeamWork.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Tasks\\TeamWork\:\:\$members\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Livewire/Tasks/TeamWork.php
+
+		-
+			message: '#^Method App\\Livewire\\Tasks\\TeamWork\:\:boards\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskList\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Tasks/TeamWork.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Mail/TeamInvitation.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Method App\\Models\\Task\:\:firstBlocker\(\) should return App\\Models\\Task\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:first\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Task\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TaskActivity\:\:\$by_former_member\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/TaskActivity.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/TaskActivity.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/TaskComment.php
+
+		-
+			message: '#^Method App\\Models\\TaskList\:\:columnFor\(\) should return App\\Models\\TaskStatus\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TaskList.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Notifications/MentionedInCommentNotification.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Notifications/NewCommentNotification.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/AuditedSetup.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$team_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/AuditedSetup.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Offset ''actions'' on array\{name\: string, board\: mixed, trigger\: ''approved''\|''assigned''\|''blocked''\|''completed''\|''created''\|''moved''\|''overdue''\|''subtasks_done''\|''unblocked'', match\: string, conditions\: array, actions\: array, delay\: mixed, approval\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Offset ''approval'' on array\{name\: string, board\: mixed, trigger\: ''approved''\|''assigned''\|''blocked''\|''completed''\|''created''\|''moved''\|''overdue''\|''subtasks_done''\|''unblocked'', match\: string, conditions\: array, actions\: array, delay\: mixed, approval\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Offset ''conditions'' on array\{name\: string, board\: mixed, trigger\: ''approved''\|''assigned''\|''blocked''\|''completed''\|''created''\|''moved''\|''overdue''\|''subtasks_done''\|''unblocked'', match\: string, conditions\: array, actions\: array, delay\: mixed, approval\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Offset ''match'' on array\{name\: string, board\: mixed, trigger\: ''approved''\|''assigned''\|''blocked''\|''completed''\|''created''\|''moved''\|''overdue''\|''subtasks_done''\|''unblocked'', match\: string, conditions\: array, actions\: array, delay\: mixed, approval\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, board\: mixed, trigger\: string, match\: string, conditions\: array, actions\: array, delay\: mixed, approval\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Offset ''trigger'' on array\{name\: string, board\: mixed, trigger\: string, match\: string, conditions\: array, actions\: array, delay\: mixed, approval\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 6
+			path: app/Services/AutomationCatalog.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Automations.php
+
+		-
+			message: '#^Parameter \#1 \$value of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model, Closure\(App\\Models\\TaskStatus\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Automations.php
+
+		-
+			message: '#^Parameter \#2 \$column of method App\\Services\\TaskPlacement\:\:place\(\) expects App\\Models\\TaskStatus, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Automations.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/BoardColumnEditor.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/BoardColumnEditor.php
+
+		-
+			message: '#^Method App\\Services\\BoardColumnEditor\:\:add\(\) should return App\\Models\\TaskStatus but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/BoardColumnEditor.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, name\: string, color\: string, open\: int\<0, max\>, overdue\: int\<0, max\>, blocked\: int\<0, max\>, unassigned\: int\<0, max\>, finished\: int\<0, max\>\}, Closure\(App\\Models\\TaskList\)\: array\{id\: int, name\: string, color\: string, open\: int\<0, max\>, overdue\: int\<0, max\>, blocked\: int\<0, max\>, unassigned\: int\<0, max\>, finished\: int\<0, max\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/DashboardFigures.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/DashboardFigures.php
+
+		-
+			message: '#^Offset ''high''\|''low''\|''medium''\|''urgent'' on array\{urgent\: 40, high\: 20, medium\: 0, low\: \-10\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/FocusRanking.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/Notify/NotifyClient.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Notify/NotifyClient.php
+
+		-
+			message: '#^Parameter \#1 \$collection of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\Task\>\:\:setCollection\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Task\>, Illuminate\\Support\\Collection\<int, App\\Services\\RemovedTaskItem\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/RemovedTaskService.php
+
+		-
+			message: '#^Parameter \$archivedAt of method App\\Services\\TaskArchiveService\:\:descendantIds\(\) expects DateTimeInterface\|null, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaskArchiveService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/TaskDependencyService.php
+
+		-
+			message: '#^Method App\\Services\\TaskDependencyService\:\:blockersOfStart\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Task\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/TaskDependencyService.php
+
+		-
+			message: '#^Method App\\Services\\TaskDependencyService\:\:openBlockers\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Task\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/TaskDependencyService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Task\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/TaskDependencyService.php
+
+		-
+			message: '#^Method App\\Services\\TaskFinder\:\:boards\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskList\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/TaskFinder.php
+
+		-
+			message: '#^Parameter \#3 \$ids of method App\\Services\\TaskNotifier\:\:tell\(\) expects Illuminate\\Support\\Collection\<int, int\|null\>, Illuminate\\Support\\Collection\<int, int\<0, max\>\|null\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/TaskNotifier.php
+
+		-
+			message: '#^Parameter \#3 \$ids of method App\\Services\\TaskNotifier\:\:tell\(\) expects Illuminate\\Support\\Collection\<int, int\|null\>, Illuminate\\Support\\Collection\<int, int\|null\> given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Services/TaskNotifier.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$task_field_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskRecurrenceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskRecurrenceService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>day" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/TaskRecurrenceService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Task\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaskReports.php
+
+		-
+			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:groupBy\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: int\<0, max\>\)\|list\<Closure\|string\>\|string, Closure\(App\\Models\\Task\)\: int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaskReports.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/TaskReports.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:dueState\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/TaskSearchReader.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Task\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isBlocked\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Parameter \#1 \$task of method App\\Services\\TaskNotifier\:\:unblocked\(\) expects App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Parameter \#2 \$task of method App\\Services\\Automations\:\:fire\(\) expects App\\Models\\Task, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>category" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/TaskStatusService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$task_field_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskSteps.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TaskSteps.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Sso/TasksProvisioner.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Sso/TasksProvisioner.php

@@ -11,6 +11,9 @@ class TaskChecklistItem extends Model
 
     protected $casts = ['done_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);

@@ -30,11 +30,17 @@ class RecordRestoration extends Model
         static::deleting(fn () => throw new LogicException('Restoration records are append-only.'));
     }
 
+    /**
+     * @return BelongsTo<Team, $this>
+     */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

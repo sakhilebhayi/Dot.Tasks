@@ -34,7 +34,7 @@ class AuditLog
         $actor ??= self::$actingAs;
         $teamModel = $team instanceof Team ? $team : Team::find($team);
         $user = $actor === null ? auth()->user() : null;
-        $inRequest = ! app()->runningInConsole() && request() !== null;
+        $inRequest = ! app()->runningInConsole();
 
         AuditEvent::create([
             'team_id' => $team instanceof Team ? $team->id : $team,

@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+    # EA-7 (Q-01): the baseline holds what was already there when the gate went on, and it only falls. A new error fails
+    # CI; fixing one removes its line. Most of it is Livewire's #[Computed] properties, which Larastan cannot see without a
+    # Livewire extension (a dependency change that needs approval).

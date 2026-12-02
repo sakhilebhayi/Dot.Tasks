@@ -220,7 +220,7 @@ jobs:
 
     steps:
       # The tested commit, so the assets uploaded below are built from the code the host checks out.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.confirm.outputs.sha }}
 
@@ -231,7 +231,7 @@ jobs:
           [ "$(git rev-parse HEAD)" = "$DEPLOY_SHA" ] || { echo "::error::the runner checked out $(git rev-parse HEAD), not ${DEPLOY_SHA}"; exit 1; }
           echo "Building ${DEPLOY_SHA:0:12}"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: npm
@@ -583,6 +583,11 @@ jobs:
             printf '\nAPP_ENV=production\n' >> .env
           fi
           echo "== APP_ENV forced to production: $(grep '^APP_ENV=' .env | tail -1)"
+          # EA-7 (O-06): one log file that never rotates grows without limit; the daily channel keeps 14 days.
+          if grep -q '^LOG_STACK=single' .env; then
+            sed -i 's/^LOG_STACK=single/LOG_STACK=daily/' .env
+            echo "== LOG_STACK changed from single to daily (14 days kept)"
+          fi
           # Not changed here (each is a choice about this host), but never silent.
           if grep -qE '^APP_URL=http://' .env; then echo "::warning::APP_URL is http://, not https://; set it to the https address."; fi
           if [ "$(envval BROADCAST_CONNECTION)" = "reverb" ]; then

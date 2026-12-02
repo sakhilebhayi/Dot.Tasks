@@ -8,8 +8,10 @@ class DayPlan extends Model
 {
     protected $fillable = ['user_id', 'task_id', 'day', 'position'];
 
-    protected function casts(): array
-    {
-        return ['day' => 'date'];
-    }
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = ['day' => 'date'];
 }

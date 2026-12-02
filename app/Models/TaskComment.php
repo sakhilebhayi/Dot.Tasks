@@ -15,11 +15,17 @@ class TaskComment extends Model
 
     protected $casts = ['internal' => 'boolean'];
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -36,6 +42,9 @@ class TaskComment extends Model
         return $this->body === self::REMOVED;
     }
 
+    /**
+     * @return HasMany<TaskComment, $this>
+     */
     public function replies(): HasMany
     {
         return $this->hasMany(TaskComment::class, 'parent_id')->orderBy('id');
