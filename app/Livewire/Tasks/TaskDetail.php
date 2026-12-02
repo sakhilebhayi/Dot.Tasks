@@ -358,6 +358,7 @@ class TaskDetail extends Component
         broadcast(new TaskBoardUpdated($this->task->taskList))->toOthers();
         $this->task = $this->task->fresh(self::RELATIONS);
         $this->dispatch('task-updated');
+        $this->dispatch('panel-saved');
     }
 
     /** One field of the task, saved as it is left. */
@@ -384,6 +385,7 @@ class TaskDetail extends Component
         app(TaskEditor::class)->set($this->task, $field, $value);
 
         $this->refreshTask();
+        $this->dispatch('panel-saved');
     }
 
     public function toggleCollaborator(int $userId): void
@@ -453,6 +455,7 @@ class TaskDetail extends Component
         app(TaskFieldValues::class)->set($this->task, $field, $value);
 
         $this->refreshTask();
+        $this->dispatch('panel-saved');
     }
 
     public function askForApproval(int $userId): void
@@ -644,6 +647,7 @@ class TaskDetail extends Component
         app(TaskEditor::class)->assign($this->task, $assignee, auth()->user());
 
         $this->task = $this->task->fresh(self::RELATIONS);
+        $this->dispatch('panel-saved');
     }
 
     public function toggleLabel(int $labelId): void
@@ -658,6 +662,7 @@ class TaskDetail extends Component
 
         $this->task = $this->task->fresh(self::RELATIONS);
         $this->dispatch('task-updated');
+        $this->dispatch('panel-saved');
     }
 
     public function addComment(): void

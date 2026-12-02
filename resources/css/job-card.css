@@ -7,6 +7,8 @@
     --border: #e2e2dc;
     --rule: #eeeee9;
     --control: #cfcfc8;
+    /* EA-6 (X-06): the edge of anything you press or type in. 3:1 against the stone and the white (WCAG 1.4.11); --control stays the quiet line for dividers and dashes. */
+    --control-edge: #7f7f78;
     --text: #171815;
     --muted: #5e605a;
     --primary: #171815;
@@ -44,6 +46,7 @@
     --border: #2d2e2a;
     --rule: #262724;
     --control: #43453f;
+    --control-edge: #74766f;
     --text: #f1f1ec;
     --muted: #a9aba3;
     --primary: #f1f1ec;
@@ -154,13 +157,13 @@ body.app {
     --dsr-filter-bg: var(--surface);
     --dsr-filter-ink: var(--text);
     --dsr-filter-placeholder: var(--muted);
-    --dsr-filter-border: var(--control);
+    --dsr-filter-border: var(--control-edge);
     --dsr-filter-border-hover: var(--text);
     --dsr-filter-border-focus: var(--text);
 }
 .dh .dsw {
     --dsw-btn-ink: var(--text);
-    --dsw-btn-border: var(--control);
+    --dsw-btn-border: var(--control-edge);
     --dsw-btn-bg-hover: var(--raised);
     --dsw-focus: var(--text);
     --dsw-radius: var(--radius);
@@ -184,20 +187,20 @@ body.app {
 .narrow { max-width: 760px; }
 
 /* Controls */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-height); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); color: var(--text); font-weight: 500; white-space: nowrap; transition: transform 120ms var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-height); padding: 0 12px; border: 1px solid var(--control-edge); border-radius: var(--radius); background: var(--surface); color: var(--text); font-weight: 500; white-space: nowrap; transition: transform 120ms var(--ease); }
 .btn:hover { border-color: var(--text); }
 .btn:active { transform: translateY(1px); }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn.quiet { border-color: transparent; background: none; color: var(--muted); }
 .btn.quiet:hover { color: var(--text); background: var(--raised); }
-.btn.danger { color: var(--stop); border-color: var(--control); }
+.btn.danger { color: var(--stop); border-color: var(--control-edge); }
 .btn.danger:hover { border-color: var(--stop); }
 .btn.small { height: 28px; padding: 0 8px; font-size: var(--dot-text-caption-size); }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .link { padding: 0; border: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .field { display: grid; gap: 6px; margin-bottom: 14px; }
 .field > label, .label { font-size: var(--dot-text-caption-size); color: var(--muted); }
-.input, .select, .textarea { width: 100%; min-height: var(--control-height); padding: 6px 10px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.input, .select, .textarea { width: 100%; min-height: var(--control-height); padding: 6px 10px; border: 1px solid var(--control-edge); border-radius: var(--radius); background: var(--surface); color: var(--text); }
 .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--text); outline-offset: -1px; border-color: var(--text); }
 .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 1; }
 .textarea { min-height: 72px; resize: vertical; }
@@ -218,7 +221,7 @@ body.app {
 .swatch { width: 8px; height: 8px; border-radius: var(--radius-chip); flex: none; }
 
 /* The tick */
-.tick { position: relative; display: inline-flex; width: 20px; height: 20px; flex: none; padding: 0; border: 1.5px solid var(--control); border-radius: 50%; background: none; transition: border-color 120ms; }
+.tick { position: relative; display: inline-flex; width: 20px; height: 20px; flex: none; padding: 0; border: 1.5px solid var(--control-edge); border-radius: 50%; background: none; transition: border-color 120ms; }
 .tick:hover { border-color: var(--go); }
 .tick::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--go); transform: scale(0); transition: transform var(--seat); }
 .tick[aria-checked='true'] { border-color: var(--go); }
@@ -249,7 +252,7 @@ body.app {
 .lane[open] > summary svg { rotate: 90deg; }
 .lane > summary .count { color: var(--muted); font-weight: 400; }
 .lane .slot { max-height: none; }
-.grip { display: inline-flex; padding: 0; border: 0; background: none; color: var(--control); cursor: grab; touch-action: none; }
+.grip { display: inline-flex; padding: 0; border: 0; background: none; color: var(--control-edge); cursor: grab; touch-action: none; }
 .grip:hover { color: var(--muted); }
 
 /* The rack */
@@ -896,7 +899,7 @@ main:focus { outline: none; }
     .sheet button.chip, .label-pick { display: inline-flex; align-items: center; min-height: 44px; }
     .chart-table > summary { display: flex; align-items: center; min-height: 44px; }
     /* My tasks rows: the 20px tick is a real 44px button (the ring is drawn inside it), the row's title button is 44px tall */
-    .row .tick { width: 44px; height: 44px; margin: -12px; border: 0; border-radius: 50%; background: radial-gradient(circle, transparent 8.25px, var(--control) 8.75px, var(--control) 10.25px, transparent 10.75px); }
+    .row .tick { width: 44px; height: 44px; margin: -12px; border: 0; border-radius: 50%; background: radial-gradient(circle, transparent 8.25px, var(--control-edge) 8.75px, var(--control-edge) 10.25px, transparent 10.75px); }
     .row .tick:hover { background: radial-gradient(circle, transparent 8.25px, var(--go) 8.75px, var(--go) 10.25px, transparent 10.75px); }
     .row .tick[aria-checked='true'] { background: radial-gradient(circle, transparent 8.25px, var(--go) 8.75px, var(--go) 10.25px, transparent 10.75px); }
     .row .tick::after { inset: 15px; }
@@ -905,3 +908,21 @@ main:focus { outline: none; }
     /* small text links keep their look and gain a 44px hit area without moving anything around them */
     .d-head a.more, .d-dayline a.link, .saved-views button.link, .filters button.link, .sheet p > a.link { padding: 12px 8px; margin: -12px -8px; }
 }
+
+/* EA-6 (U-02): the panel saves as you go; this says so, quietly, for a moment. */
+.saved { align-self: center; margin-right: 4px; color: var(--muted); font-size: var(--dot-text-caption-size, 0.8125rem); }
+.saved:empty { display: none; }
+/* EA-6 (X-05): a field with an error says so in its edge as well as in words. */
+.input[aria-invalid="true"], .textarea[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--stop); }
+/* The dialog is focused as a whole when it holds no field; no ring around the entire panel. */
+.sheet:focus, .dialog:focus { outline: none; }
+
+/* EA-6 (U-03): on a phone the board moves one column at a time and each column lands squarely, instead of stopping anywhere. */
+@media (max-width: 720px) {
+    .rack { scroll-snap-type: x proximity; scroll-padding-inline: var(--gap); }
+    .rack > .slot { scroll-snap-align: start; }
+}
+
+/* EA-6 (X-07): the drag handle is at least 24 by 24 px wherever it sits (WCAG 2.5.8). */
+.grip { align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
+.audit-filters .label { color: var(--muted); font-size: var(--dot-text-caption-size); }

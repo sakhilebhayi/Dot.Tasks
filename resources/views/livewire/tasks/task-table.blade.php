@@ -51,9 +51,9 @@
                     <span role="columnheader" class="cell"><input type="checkbox" aria-label="Select every task shown" wire:click="toggleAll" @checked($selected !== [] && count($selected) === count($this->drawnIds))></span>
                 @endif
                 @if($this->canDrag)<span role="columnheader" class="cell"><span class="sr">Move</span></span>@endif
-                <span role="columnheader" class="cell"><button type="button" class="thead-sort" wire:click="sortOn('title')">Title</button></span>
+                <span role="columnheader" class="cell" @if($this->sortBy === 'title') aria-sort="{{ $this->dir === 'desc' ? 'descending' : 'ascending' }}" @endif><button type="button" class="thead-sort" wire:click="sortOn('title')">Title</button></span>
                 @foreach($this->shown as $column)
-                    <span role="columnheader" @class(['cell', 'cell-opt' => $column !== 'due'])>
+                    <span role="columnheader" @class(['cell', 'cell-opt' => $column !== 'due']) @if($this->sortBy === $column) aria-sort="{{ $this->dir === 'desc' ? 'descending' : 'ascending' }}" @endif>
                         @if(in_array($column, ['due', 'priority'], true))
                             <button type="button" class="thead-sort" wire:click="sortOn('{{ $column }}')">{{ $this->allColumns[$column] }}</button>
                         @else

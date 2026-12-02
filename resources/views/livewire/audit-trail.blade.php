@@ -1,17 +1,17 @@
 <div>
     <form class="audit-filters" role="search" aria-label="Filter the audit log" wire:submit.prevent style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px">
-        <label>
+        <label style="display:grid;gap:4px">
             <span class="label">What happened</span>
-            <select wire:model.live="action">
+            <select class="select" wire:model.live="action">
                 <option value="">Anything</option>
                 @foreach($actions as $name)
                     <option value="{{ $name }}">{{ ucfirst($name) }}</option>
                 @endforeach
             </select>
         </label>
-        <label>
+        <label style="display:grid;gap:4px">
             <span class="label">Who</span>
-            <select wire:model.live="person">
+            <select class="select" wire:model.live="person">
                 <option value="">Anyone</option>
                 <option value="system">InfoDot or a scheduled job</option>
                 @foreach($people as $id => $name)
@@ -19,17 +19,17 @@
                 @endforeach
             </select>
         </label>
-        <label>
+        <label style="display:grid;gap:4px">
             <span class="label">From</span>
-            <input type="date" wire:model.live="from">
+            <input class="input" type="date" wire:model.live="from">
         </label>
-        <label>
+        <label style="display:grid;gap:4px">
             <span class="label">To</span>
-            <input type="date" wire:model.live="to">
+            <input class="input" type="date" wire:model.live="to">
         </label>
-        <label>
+        <label style="display:grid;gap:4px">
             <span class="label">Words</span>
-            <input type="search" wire:model.live.debounce.400ms="search" placeholder="A name or a board">
+            <input class="input" type="search" wire:model.live.debounce.400ms="search" placeholder="A name or a board">
         </label>
         <a class="btn" href="{{ route('tasks.audit.export', array_filter(['action' => $action, 'person' => $person, 'from' => $from, 'to' => $to, 'q' => $search])) }}">Download as CSV</a>
     </form>

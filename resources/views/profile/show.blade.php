@@ -6,6 +6,7 @@
                 <p>Your details, sign-in security and your data.</p>
             </div>
         </div>
+        @php $signsInAtInfoDot = filled(auth()->user()->infodot_user_uuid); @endphp
         <div>
             @if (Laravel\Fortify\Features::canUpdateProfileInformation())
                 @livewire('profile.update-profile-information-form')
@@ -13,7 +14,14 @@
                 <x-section-border />
             @endif
 
-            @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()))
+            {{-- EA-6 (U-04): an account that signs in through InfoDot has no password or second step here to manage. --}}
+            @if ($signsInAtInfoDot)
+                <p class="note" style="color:var(--muted);margin:16px 0">{{ __('You sign in through InfoDot, so your password and two-factor sign-in are managed there.') }}</p>
+
+                <x-section-border />
+            @endif
+
+            @if (! $signsInAtInfoDot && Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()))
                 <div class="mt-10 sm:mt-0">
                     @livewire('profile.update-password-form')
                 </div>
@@ -21,7 +29,7 @@
                 <x-section-border />
             @endif
 
-            @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
+            @if (! $signsInAtInfoDot && Laravel\Fortify\Features::canManageTwoFactorAuthentication())
                 <div class="mt-10 sm:mt-0">
                     @livewire('profile.two-factor-authentication-form')
                 </div>

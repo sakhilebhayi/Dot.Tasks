@@ -181,6 +181,11 @@ jobs:
       - name: Serve the app
         run: PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=127.0.0.1 --port=8000 --no-reload > storage/logs/dusk-serve.log 2>&1 &
 
+      # EA-6: the accessibility sweep (tests/Browser/AccessibilityTest.php) runs axe-core inside these browsers. It is
+      # installed here only (--no-save), so the application's own dependencies do not change.
+      - name: axe-core for the accessibility sweep
+        run: npm install --no-save --no-audit --no-fund axe-core@4.10.2
+
       - name: Browser tests
         run: php artisan dusk
 
