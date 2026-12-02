@@ -90,7 +90,8 @@ class AccessibilityTest extends DuskTestCase
 
             $browser->script('document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));');
             $browser->waitUntilMissing('[role=dialog][aria-modal=true]');
-            $this->assertSame('New task', $browser->script('return document.activeElement.textContent.trim()')[0], 'focus returns to the control that opened it');
+            // Focus is handed back a frame after the dialog leaves the page, so wait for it rather than read it at once.
+            $browser->waitUsing(5, 100, fn () => $browser->script('return document.activeElement.textContent.trim()')[0] === 'New task', 'focus returns to the control that opened it');
         });
     }
 }
