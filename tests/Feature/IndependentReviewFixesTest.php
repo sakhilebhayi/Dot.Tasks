@@ -10,7 +10,6 @@ use App\Services\Automations;
 use App\Services\TaskArchiveService;
 use App\Services\TaskReports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\CreatesTeamFixtures;
 use Tests\TestCase;
@@ -115,7 +114,6 @@ class IndependentReviewFixesTest extends TestCase
     public function test_the_deleted_at_index_that_slowed_big_boards_is_gone(): void
     {
         $this->assertFalse(Schema::hasIndex('tasks', 'tasks_deleted_at_lookup_index'));
-        $this->assertSame(0, DB::table('sqlite_master')->where('name', 'tasks_deleted_at_lookup_index')->count());
     }
 
     public function test_the_done_tick_fill_does_not_share_its_pseudo_element_with_the_press_area(): void
