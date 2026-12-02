@@ -12,16 +12,24 @@ class TaskRuleRun extends Model
 
     protected $fillable = ['task_rule_id', 'task_id', 'event_key', 'status', 'run_at', 'attempts', 'summary', 'error', 'decided_by'];
 
-    protected function casts(): array
-    {
-        return ['run_at' => 'datetime'];
-    }
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = ['run_at' => 'datetime'];
 
+    /**
+     * @return BelongsTo<TaskRule, $this>
+     */
     public function rule(): BelongsTo
     {
         return $this->belongsTo(TaskRule::class, 'task_rule_id');
     }
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);

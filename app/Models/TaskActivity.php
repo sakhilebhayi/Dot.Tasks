@@ -20,6 +20,9 @@ class TaskActivity extends Model
         return $this->user?->name ?? ($this->by_former_member ? 'Former member' : 'Dot.Tasks');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

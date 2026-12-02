@@ -17,6 +17,9 @@ class AuditEvent extends Model
 
     protected $fillable = ['team_id', 'team_name', 'user_id', 'user_name', 'action', 'what', 'ip', 'agent'];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

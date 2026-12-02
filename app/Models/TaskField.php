@@ -12,11 +12,16 @@ class TaskField extends Model
 
     protected $fillable = ['team_id', 'name', 'type', 'options', 'sort_order'];
 
-    protected function casts(): array
-    {
-        return ['options' => 'array'];
-    }
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = ['options' => 'array'];
 
+    /**
+     * @return BelongsTo<Team, $this>
+     */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);

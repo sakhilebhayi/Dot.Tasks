@@ -108,6 +108,7 @@ class Automations
                 'is_not' => ! $has->contains($row['value']),
                 'empty' => $has->isEmpty(),
                 'filled' => $has->isNotEmpty(),
+                default => false, // a condition this version does not know never matches (saved rules outlive releases)
             };
         }
 
@@ -125,6 +126,7 @@ class Automations
             'contains' => str_contains(mb_strtolower($actual), mb_strtolower($row['value'])),
             'empty' => $actual === '',
             'filled' => $actual !== '',
+            default => false,
         };
     }
 
@@ -209,6 +211,7 @@ class Automations
             'comment' => $this->comment($task, $author, $value),
             'notify' => $this->notify($task, $value, $author),
             'approval' => $this->approval($task, $author, $value),
+            default => throw new \InvalidArgumentException('This rule has an action this version does not know: "'.$action['type'].'".'),
         };
     }
 

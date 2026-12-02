@@ -173,7 +173,7 @@ class TaskCoreTest extends DuskTestCase
                 ->waitForTextIn('#rule-preview', 'When a task is created, then set the priority to high.')
                 ->press('Save rule')->waitForText('Note new work');
 
-            $browser->script("window.confirm = () => true");
+            $browser->script('window.confirm = () => true');
             $browser->press('Turn on')->settle()->waitForText('Turn off');
 
             $browser->visit("/lists/{$list->id}")->waitFor('.slot-foot .add-line')

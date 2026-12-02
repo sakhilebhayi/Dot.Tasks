@@ -155,16 +155,25 @@ class Task extends Model
             ->orderBy($query->getModel()->qualifyColumn('due_date'));
     }
 
+    /**
+     * @return BelongsTo<TaskList, $this>
+     */
     public function taskList(): BelongsTo
     {
         return $this->belongsTo(TaskList::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assignee_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
@@ -188,16 +197,25 @@ class Task extends Model
             ->withoutGlobalScope(NotArchivedScope::class);
     }
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(Task::class, 'parent_id');
     }
 
+    /**
+     * @return HasMany<Task, $this>
+     */
     public function subtasks(): HasMany
     {
         return $this->hasMany(Task::class, 'parent_id')->orderBy('sort_order');
     }
 
+    /**
+     * @return BelongsToMany<Label, $this>
+     */
     public function labels(): BelongsToMany
     {
         return $this->belongsToMany(Label::class, 'task_label');
@@ -209,6 +227,9 @@ class Task extends Model
         return $this->belongsToMany(User::class, 'task_watchers');
     }
 
+    /**
+     * @return BelongsToMany<User, $this>
+     */
     public function collaborators(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'task_collaborators');
@@ -220,31 +241,49 @@ class Task extends Model
         return $this->hasMany(TaskFieldValue::class);
     }
 
+    /**
+     * @return HasMany<TaskApproval, $this>
+     */
     public function approvals(): HasMany
     {
         return $this->hasMany(TaskApproval::class)->latest('id');
     }
 
+    /**
+     * @return HasMany<TaskAttachment, $this>
+     */
     public function attachments(): HasMany
     {
         return $this->hasMany(TaskAttachment::class)->orderBy('id');
     }
 
+    /**
+     * @return HasMany<TaskChecklistItem, $this>
+     */
     public function checklistItems(): HasMany
     {
         return $this->hasMany(TaskChecklistItem::class)->orderBy('sort_order');
     }
 
+    /**
+     * @return HasMany<TaskActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(TaskActivity::class)->orderByDesc('id');
     }
 
+    /**
+     * @return HasMany<TaskComment, $this>
+     */
     public function comments(): HasMany
     {
         return $this->hasMany(TaskComment::class)->latest();
     }
 
+    /**
+     * @return HasMany<AiBreakdownLog, $this>
+     */
     public function aiBreakdownLogs(): HasMany
     {
         return $this->hasMany(AiBreakdownLog::class);

@@ -8,8 +8,10 @@ class DashboardLayout extends Model
 {
     protected $fillable = ['team_id', 'user_id', 'view', 'layout'];
 
-    protected function casts(): array
-    {
-        return ['layout' => 'array'];
-    }
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = ['layout' => 'array'];
 }

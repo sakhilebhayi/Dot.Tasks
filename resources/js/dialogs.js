@@ -13,6 +13,15 @@ const MODAL = '[role="dialog"][aria-modal="true"]:not(.dh-drawer__panel)';
 const openers = new Map();
 let announcer = null;
 
+// The last thing focused outside any dialog is what a dialog gives focus back to. It is remembered as focus moves,
+// because by the time a dialog is noticed its own field may already have taken focus (autofocus), and that is not
+// where the person came from.
+let lastOutside = null;
+document.addEventListener('focusin', (event) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && !target.closest(MODAL)) lastOutside = target;
+}, true);
+
 const shown = (element) => element.getClientRects().length > 0;
 const topDialog = () => [...document.querySelectorAll(MODAL)].filter(shown).at(-1) ?? null;
 const focusables = (root) => [...root.querySelectorAll(FOCUSABLE)].filter(shown);
@@ -32,7 +41,7 @@ function announce(text) {
 }
 
 function enter(dialog) {
-    openers.set(dialog, document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    openers.set(dialog, lastOutside?.isConnected ? lastOutside : (document.activeElement instanceof HTMLElement ? document.activeElement : null));
     requestAnimationFrame(() => {
         if (!dialog.isConnected || dialog.contains(document.activeElement)) return;
         const target = dialog.querySelector('[autofocus]')
