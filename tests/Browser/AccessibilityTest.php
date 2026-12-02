@@ -36,7 +36,11 @@ class AccessibilityTest extends DuskTestCase
         $axe = base_path('node_modules/axe-core/axe.min.js');
         $this->assertFileExists($axe, 'axe-core is missing: run npm install --no-save axe-core');
 
-        $browser->script('if (!window.axe) { const s = document.createElement("script"); s.text = '.json_encode(file_get_contents($axe)).'; document.head.append(s); }');
+        // Run through the driver, not as a script tag: the page's content security policy refuses an injected inline script.
+        if (! $browser->script('return typeof window.axe !== "undefined"')[0]) {
+            $browser->script(file_get_contents($axe));
+        }
+
         $browser->script('window.__axe = null; axe.run(document, '.self::RULES.').then((r) => { window.__axe = r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => v.id + " (" + v.nodes.length + ") " + v.nodes[0].target.join(" ").slice(0, 80)); });');
         $browser->waitUsing(10, 200, fn () => $browser->script('return window.__axe !== null')[0] === true);
 
