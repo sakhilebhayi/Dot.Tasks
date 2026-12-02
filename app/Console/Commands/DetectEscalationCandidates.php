@@ -47,8 +47,10 @@ class DetectEscalationCandidates extends Command
                 continue;
             }
 
+            // EA-8 (F-02): a pending proposal waits for its answer, and an approved one is the answer (the task is escalated),
+            // so neither comes back every morning. A rejected one may be proposed again on a later eligible run, by design.
             $hasPendingProposal = TaskEscalationProposal::where('task_id', $task->id)
-                ->where('status', 'pending')
+                ->whereIn('status', ['pending', 'approved'])
                 ->exists();
 
             if ($hasPendingProposal) {

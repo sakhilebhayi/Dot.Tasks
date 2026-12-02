@@ -727,18 +727,6 @@ parameters:
 			path: app/Services/TaskRecurrenceService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Task\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/TaskReports.php
-
-		-
-			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:groupBy\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: int\<0, max\>\)\|list\<Closure\|string\>\|string, Closure\(App\\Models\\Task\)\: int\<0, max\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/TaskReports.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1

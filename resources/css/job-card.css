@@ -223,9 +223,10 @@ body.app {
 /* The tick */
 .tick { position: relative; display: inline-flex; width: 20px; height: 20px; flex: none; padding: 0; border: 1.5px solid var(--control-edge); border-radius: 50%; background: none; transition: border-color 120ms; }
 .tick:hover { border-color: var(--go); }
-.tick::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--go); transform: scale(0); transition: transform var(--seat); }
+/* EA-8 (U-01): the green fill is ::before. ::after is the press-area extension below; sharing it let that extension turn the fill into a 42 px disc over the row and swallow clicks. */
+.tick::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--go); transform: scale(0); transition: transform var(--seat); }
 .tick[aria-checked='true'] { border-color: var(--go); }
-.tick[aria-checked='true']::after { transform: scale(1); }
+.tick[aria-checked='true']::before { transform: scale(1); }
 
 /* The job card */
 .card { position: relative; display: block; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; transition: border-color 120ms, transform var(--seat); }
@@ -899,10 +900,10 @@ main:focus { outline: none; }
     .sheet button.chip, .label-pick { display: inline-flex; align-items: center; min-height: 44px; }
     .chart-table > summary { display: flex; align-items: center; min-height: 44px; }
     /* My tasks rows: the 20px tick is a real 44px button (the ring is drawn inside it), the row's title button is 44px tall */
+    .row .tick::before { inset: 15px; }
     .row .tick { width: 44px; height: 44px; margin: -12px; border: 0; border-radius: 50%; background: radial-gradient(circle, transparent 8.25px, var(--control-edge) 8.75px, var(--control-edge) 10.25px, transparent 10.75px); }
     .row .tick:hover { background: radial-gradient(circle, transparent 8.25px, var(--go) 8.75px, var(--go) 10.25px, transparent 10.75px); }
     .row .tick[aria-checked='true'] { background: radial-gradient(circle, transparent 8.25px, var(--go) 8.75px, var(--go) 10.25px, transparent 10.75px); }
-    .row .tick::after { inset: 15px; }
     .row .row-main { min-height: 44px; }
     .d-group.compact .d-row { min-height: var(--row-task); } /* 860-1024px: the compact rows were 41px */
     /* small text links keep their look and gain a 44px hit area without moving anything around them */

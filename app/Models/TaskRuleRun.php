@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** One time a rule fired on a task: what is waiting, what happened, and why not. */
 class TaskRuleRun extends Model
 {
-    public const LABELS = ['waiting' => 'Waiting', 'needs_approval' => 'Needs approval', 'done' => 'Done', 'failed' => 'Failed', 'declined' => 'Declined'];
+    public const LABELS = ['waiting' => 'Waiting', 'needs_approval' => 'Needs approval', 'done' => 'Done', 'failed' => 'Failed', 'declined' => 'Declined', 'running' => 'Running', 'cancelled' => 'Cancelled'];
 
     protected $fillable = ['task_rule_id', 'task_id', 'event_key', 'status', 'run_at', 'attempts', 'summary', 'error', 'decided_by'];
 

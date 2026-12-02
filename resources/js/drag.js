@@ -523,7 +523,20 @@ function releaseForms() {
     busyForms.clear();
 }
 
+// EA-8 (U-04): an ordinary form that posts to the server (create board) is sent once; a second press while the page is on its
+// way is swallowed, and the page itself comes back with the buttons live again.
 document.addEventListener('submit', (event) => {
+    const plain = event.target;
+    if (plain instanceof HTMLFormElement && plain.method.toLowerCase() === 'post' && ![...plain.attributes].some((attribute) => attribute.name.startsWith('wire:')) && !plain.hasAttribute('data-allow-repeat')) {
+        if (plain.dataset.sent === '1') {
+            event.preventDefault();
+            return;
+        }
+        plain.dataset.sent = '1';
+        // Disabled after the browser has read the form, so the button's own value is still sent.
+        setTimeout(() => plain.querySelectorAll('button[type=submit], button:not([type])').forEach((button) => { button.disabled = true; }), 0);
+        return;
+    }
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || ![...form.attributes].some((attribute) => attribute.name.startsWith('wire:submit'))) return;
     if (busyForms.has(form)) {
@@ -539,6 +552,15 @@ document.addEventListener('submit', (event) => {
     });
     setTimeout(releaseForms, 15000);
 }, true);
+
+// A page restored from the back button is a fresh page: its forms can be sent again.
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    document.querySelectorAll('form[data-sent="1"]').forEach((form) => {
+        delete form.dataset.sent;
+        form.querySelectorAll('button[disabled]').forEach((button) => { button.disabled = false; });
+    });
+});
 
 document.addEventListener('livewire:init', () => {
     window.Livewire.hook('commit', ({ respond }) => respond(() => releaseForms()));

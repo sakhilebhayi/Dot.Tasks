@@ -25,9 +25,9 @@ Dot.Tasks is the personal and team task-execution surface in the Dot Ecosystem: 
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Framework | Laravel 12, PHP 8.4 | `app/`, `routes/web.php` |
+| Framework | Laravel 13, PHP 8.3+ | `app/`, `routes/web.php` |
 | UI | Livewire 3, Alpine.js, Tailwind | `app/Livewire/Tasks/*`, `resources/views/livewire/tasks/*` |
-| Database | PostgreSQL 16 | shared instance across the ecosystem |
+| Database | SQLite in production (WAL); PostgreSQL 16 in CI | its own database |
 | Auth | Laravel Sanctum | ecosystem SSO handoff, see §5 |
 | AI | Anthropic Claude (`claude-sonnet-4-6`) | `app/Services/AiTaskBreakdownService.php` |
 | Queue/Realtime | Redis (`queue:work`), Laravel Reverb | `TaskBoardUpdated` is broadcast over Reverb through the queue, so a worker must run. There is no Horizon |

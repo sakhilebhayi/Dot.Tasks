@@ -91,6 +91,10 @@
                 'Set up' => [['tasks.templates', 'copy', 'Templates'], ['tasks.automation', 'bolt', 'Automation'], ['labels.index', 'label', 'Labels and fields'], ['removed.index', 'trash', 'Removed']],
             ] as $group => $items)
                 @php
+                    // EA-8 (U-03): Reports is for those who run the work (editors, admins, the owner); a viewer is not shown a link to a refusal.
+                    if ($group === 'Team' && Auth::user()?->currentTeam && ! Auth::user()->hasTeamPermission(Auth::user()->currentTeam, 'update')) {
+                        $items = array_values(array_filter($items, fn ($item) => $item[0] !== 'reports.index'));
+                    }
                     if ($group === 'Set up' && Auth::user()?->currentTeam && Auth::user()->hasTeamPermission(Auth::user()->currentTeam, 'delete')) {
                         $items = [...$items, ['tasks.connections', 'link', 'Connections'], ['tasks.audit', 'list', 'Audit log']];
                     }
