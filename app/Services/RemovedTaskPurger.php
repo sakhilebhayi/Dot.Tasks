@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -39,6 +40,7 @@ class RemovedTaskPurger
         $purged = ['tasks' => 0, 'comments' => 0];
         $kept = ['live_subtasks' => 0, 'series_heads' => 0];
         $files = [];
+        $tombstones = [];
 
         DB::beginTransaction();
         try {
@@ -63,6 +65,11 @@ class RemovedTaskPurger
                     continue;
                 }
 
+                // EA-4 (A-04): what the company keeps when a task's own history goes with it.
+                $root = DB::table('tasks')->where('id', $id)->first(['title', 'task_list_id', 'deleted_at']);
+                $teamId = $root ? DB::table('task_lists')->where('id', $root->task_list_id)->value('team_id') : null;
+                $commentsBefore = $purged['comments'];
+
                 foreach (array_chunk($subtree, self::CHUNK) as $chunk) {
                     $purged['comments'] += DB::table('task_comments')->whereIn('task_id', $chunk)->count();
                     $files = [...$files, ...DB::table('task_attachments')->whereIn('task_id', $chunk)->pluck('path')];
@@ -73,6 +80,10 @@ class RemovedTaskPurger
                     DB::table('tasks')->whereIn('id', $chunk)->delete();
                 }
                 $purged['tasks'] += count($subtree);
+
+                if ($teamId !== null) {
+                    $tombstones[] = [(int) $teamId, 'Permanently removed the task "'.$root->title.'"'.(count($subtree) > 1 ? ' and '.(count($subtree) - 1).' subtasks' : '').' ('.($purged['comments'] - $commentsBefore).' comments and its history), deleted on '.substr((string) $root->deleted_at, 0, 10)];
+                }
             }
 
             $dryRun ? DB::rollBack() : DB::commit();
@@ -80,6 +91,15 @@ class RemovedTaskPurger
             // After the commit: a row can come back from a rollback, and a file cannot.
             if (! $dryRun) {
                 Storage::disk('local')->delete($files);
+
+                // The rows are gone for good by now: a failure to write the record is reported, never undone.
+                foreach ($tombstones as [$teamId, $what]) {
+                    try {
+                        AuditLog::record($teamId, 'purged', $what);
+                    } catch (\Throwable $e) {
+                        Log::error('A purged task could not be recorded in the audit log.', ['team_id' => $teamId, 'error' => class_basename($e)]);
+                    }
+                }
             }
         } catch (\Throwable $e) {
             DB::rollBack();

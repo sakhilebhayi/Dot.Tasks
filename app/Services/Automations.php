@@ -361,6 +361,7 @@ class Automations
         abort_unless($run->status === 'needs_approval', 409);
 
         $run->update(['status' => 'waiting', 'decided_by' => $by->id]);
+        $this->audit($run, 'Approved');
 
         if ($run->run_at->lte(now())) {
             $this->perform($run);
@@ -372,6 +373,7 @@ class Automations
         abort_unless($run->status === 'needs_approval', 409);
 
         $run->update(['status' => 'declined', 'decided_by' => $by->id]);
+        $this->audit($run, 'Declined');
     }
 
     public function retry(TaskRuleRun $run): void
@@ -379,6 +381,17 @@ class Automations
         abort_unless($run->status === 'failed', 409);
 
         $run->update(['status' => 'waiting', 'attempts' => 0, 'run_at' => now()]);
+        $this->audit($run, 'Retried');
         $this->perform($run);
+    }
+
+    /** EA-4 (A-05): a person decided what an automation does, so the company keeps who and what. */
+    private function audit(TaskRuleRun $run, string $decision): void
+    {
+        $rule = $run->rule;
+
+        if ($rule !== null) {
+            AuditLog::record($rule->team_id, 'decided', $decision.' a run of the rule "'.$rule->name.'"'.($run->task ? ' on the task "'.$run->task->title.'"' : ''));
+        }
     }
 }

@@ -72,7 +72,7 @@ class ManageFields extends Component
     {
         abort_unless($this->canManage, 403);
 
-        TaskField::where('team_id', $this->team()->id)->whereKey($id)->delete();
+        TaskField::where('team_id', $this->team()->id)->whereKey($id)->first()?->delete();
 
         unset($this->fields);
     }

@@ -38,6 +38,7 @@ class TaskArchiveService
         });
 
         $task->archived_at = $at;
+        $this->audit($task, 'archived', 'Archived the task', count($subtasks));
     }
 
     /**
@@ -61,6 +62,7 @@ class TaskArchiveService
         });
 
         $task->archived_at = null;
+        $this->audit($task, 'restored', 'Restored the archived task', count($withIt));
     }
 
     /**
@@ -81,6 +83,18 @@ class TaskArchiveService
         DB::transaction(function () use ($task, $subtasks) {
             Task::withArchived()->whereIn('id', [$task->id, ...$subtasks])->delete();
         });
+
+        $this->audit($task, 'removed', 'Deleted the task', count($subtasks));
+    }
+
+    /** EA-4 (A-02): who archived, restored or deleted what, kept for the company even after the task is purged. */
+    private function audit(Task $task, string $action, string $words, int $subtasks): void
+    {
+        $teamId = $task->taskList?->team_id;
+
+        if ($teamId !== null && ! $task->taskList->is_inbox) {
+            AuditLog::record($teamId, $action, $words.' "'.$task->title.'"'.($subtasks > 0 ? ' with '.$this->subtasks($subtasks) : '').' on the board "'.$task->taskList->name.'"');
+        }
     }
 
     /** How many subtasks archiving this task would take along (for the confirmation text). */

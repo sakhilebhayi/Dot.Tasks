@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Models\Label;
 use App\Models\TaskField;
 use App\Models\TaskList;
 use App\Models\TaskRule;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 /** Every change to how a board or a business is set up, whichever screen or job made it. */
 class AuditedSetup
 {
-    private const NAMES = [TaskField::class => 'field', TaskList::class => 'board', TaskRule::class => 'rule', TaskStatus::class => 'column', TaskTemplate::class => 'template'];
+    private const NAMES = [Label::class => 'label', TaskField::class => 'field', TaskList::class => 'board', TaskRule::class => 'rule', TaskStatus::class => 'column', TaskTemplate::class => 'template'];
 
     public function created(Model $model): void
     {
