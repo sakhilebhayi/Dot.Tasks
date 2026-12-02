@@ -134,6 +134,22 @@ class Automations
     public function perform(TaskRuleRun $run): void
     {
         $rule = $run->rule;
+
+        // EA-8 (F-03): the run is claimed with one conditional update, so two workers (or a worker and an admin pressing
+        // Approve) cannot both perform it and repeat its actions.
+        if (TaskRuleRun::whereKey($run->id)->where('status', 'waiting')->update(['status' => 'running']) !== 1) {
+            return;
+        }
+        // The in-memory run matches the row now, so a later update back to 'waiting' is a real change and is written.
+        $run->forceFill(['status' => 'running'])->syncOriginalAttribute('status');
+
+        // EA-8 (F-04): a rule that was turned off while this run waited does not run.
+        if (! $rule->enabled) {
+            $run->update(['status' => 'cancelled', 'error' => 'The rule was turned off before this ran.']);
+
+            return;
+        }
+
         $task = Task::find($run->task_id);
 
         if (! $task || ! $task->taskList) {
@@ -151,6 +167,8 @@ class Automations
 
         $before = Auth::user();
         Auth::setUser($author);
+        // EA-8 (F-05): "due in N days" counts from the team's today, not UTC's.
+        Today::use($task->taskList->team?->timezone);
         self::$running[] = $rule->id;
         TaskHistory::speakingFor('Rule "'.$rule->name.'"');
 
@@ -164,6 +182,7 @@ class Automations
         } catch (Throwable $e) {
             $this->tryAgainLater($run, $e);
         } finally {
+            Today::use(null);
             TaskHistory::speakingFor(null);
             array_pop(self::$running);
             $before ? Auth::setUser($before) : Auth::forgetUser();
@@ -312,6 +331,9 @@ class Automations
     /** What is ready now: delayed runs that have come due, and tasks that went overdue. */
     public function sweep(): int
     {
+        // A run claimed by a process that then died is given back after a quarter of an hour (its actions are all or none).
+        TaskRuleRun::where('status', 'running')->where('updated_at', '<', now()->subMinutes(15))->update(['status' => 'waiting']);
+
         $ready = TaskRuleRun::where('status', 'waiting')->where('run_at', '<=', now())->with('rule.author')->limit(200)->get();
         $ready->each(fn (TaskRuleRun $run) => $this->perform($run));
 

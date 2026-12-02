@@ -21,10 +21,11 @@
                 <legend class="label" style="padding:0;margin-bottom:6px">Colour</legend>
                 <input type="hidden" name="color" :value="selected">
                 <div style="display:flex;gap:6px">
-                    @foreach(['#1c7c54', '#2f6db5', '#8a5a00', '#be2a23', '#5e605a', '#171815'] as $swatch)
-                        <button type="button" @click="selected = '{{ $swatch }}'" :aria-pressed="selected === '{{ $swatch }}'" aria-label="Colour {{ $swatch }}"
-                                style="width:24px;height:24px;border:0;border-radius:4px;background:{{ $swatch }}"
-                                :style="selected === '{{ $swatch }}' && { outline: '2px solid var(--text)', outlineOffset: '1px' }"></button>
+                    {{-- EA-8 (U-02, A-03): named colours, 28 px to press, and the unselected ones keep their colour (the old :style gave them style="false"). --}}
+                    @foreach(['#1c7c54' => 'Green', '#2f6db5' => 'Blue', '#8a5a00' => 'Amber', '#be2a23' => 'Red', '#5e605a' => 'Grey', '#171815' => 'Ink'] as $swatch => $swatchName)
+                        <button type="button" @click="selected = '{{ $swatch }}'" :aria-pressed="selected === '{{ $swatch }}'" aria-label="Colour {{ $swatchName }}"
+                                style="width:28px;height:28px;min-width:28px;border:0;border-radius:4px;background:{{ $swatch }}"
+                                :style="selected === '{{ $swatch }}' ? { outline: '2px solid var(--text)', outlineOffset: '2px' } : {}"></button>
                     @endforeach
                 </div>
             </fieldset>

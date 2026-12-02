@@ -14,7 +14,8 @@ return new class extends Migration
     /** @var array<string, list<string>> */
     private array $indexes = [
         'task_lists' => ['team_id', 'owner_id'],
-        'tasks' => ['parent_id', 'creator_id', 'deleted_at'],
+        // deleted_at is not indexed: see 2026_12_02_000002 (a plain index on it made the "blocked by" read of a big board 6,000 times slower).
+        'tasks' => ['parent_id', 'creator_id'],
         'task_comments' => ['task_id'],
         'labels' => ['team_id'],
         'task_label' => ['label_id'],

@@ -15,7 +15,8 @@ class ForeignKeyIndexesTest extends TestCase
     {
         $wanted = [
             'task_lists' => ['team_id', 'owner_id'],
-            'tasks' => ['task_list_id', 'parent_id', 'creator_id', 'deleted_at', 'assignee_id', 'status_id'],
+            // deleted_at is deliberately not here: an index on it made SQLite walk every task for every row of a big board (EA-8, P-01).
+            'tasks' => ['task_list_id', 'parent_id', 'creator_id', 'assignee_id', 'status_id'],
             'task_comments' => ['task_id'],
             'labels' => ['team_id'],
             'task_label' => ['task_id', 'label_id'],

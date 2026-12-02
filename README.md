@@ -8,7 +8,7 @@
 
 <br />
 
-![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white) ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?style=flat-square&logo=php&logoColor=white) ![Livewire](https://img.shields.io/badge/Livewire-3-FB70A9?style=flat-square) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white) ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?style=flat-square&logo=php&logoColor=white) ![Livewire](https://img.shields.io/badge/Livewire-3-FB70A9?style=flat-square) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white)
 
 <br /><br />
 
@@ -40,7 +40,7 @@ Dot.Tasks is the personal and team task management platform in the InfoDot ecosy
 - Class-based dark/light theme toggle
 - Ecosystem SSO from InfoDot hub
 
-> Not implemented: a calendar view, a built-in Pomodoro timer, search beyond title and description (no full-text engine), and any integration with Dot.Projects. See `wiki.md` §8 for the known gaps.
+> Not implemented: a built-in Pomodoro timer, search beyond title and description (no full-text engine), and any integration with Dot.Projects. See `wiki.md` §8 for the known gaps.
 
 ## Roles
 
@@ -90,10 +90,10 @@ Team switching, Team settings and Log out live in the sidebar footer (the stock 
 
 | Layer | Technology |
 |---|---|
-| Framework | Laravel 12 |
-| Language | PHP 8.4 |
+| Framework | Laravel 13 |
+| Language | PHP 8.3+ (CI on 8.4) |
 | Frontend | Livewire 3 · Alpine.js 3 · Tailwind CSS |
-| Database | PostgreSQL 16 (shared across ecosystem) |
+| Database | SQLite (WAL) in production; PostgreSQL 16 runs in CI |
 | Realtime | Laravel Reverb |
 | Auth | Laravel Sanctum (InfoDot SSO) |
 | AI | Anthropic Claude (`claude-sonnet-4-6`) |
@@ -115,7 +115,7 @@ php artisan migrate
 php artisan serve
 ```
 
-> **Ecosystem SSO:** Set `DB_*` env vars to the shared InfoDot PostgreSQL instance and `APP_URL=https://tasks.infodot.app`. Users authenticated through InfoDot gain access automatically via Sanctum handoff tokens.
+> **Sign-in:** people sign in through InfoDot (set the `DOTSSO_*` values; see `docs/deployment.md`). Tasks keeps its own database; nothing is shared with InfoDot.
 
 ## 🚢 Deployment
 
@@ -336,7 +336,7 @@ Deleting a task is soft: the row stays, marked deleted. **Removed** in the sideb
 
 ## Ecosystem
 
-**Dot.Tasks** is one of **21 platforms** in the InfoDot ecosystem, connected via shared PostgreSQL and Sanctum SSO. Visit [InfoDot](https://github.com/sakhileb/InfoDot) to explore the full platform map.
+**Dot.Tasks** is one of **21 platforms** in the InfoDot ecosystem, each with its own database, signed in through InfoDot. Visit [InfoDot](https://github.com/sakhileb/InfoDot) to explore the full platform map.
 
 ## License
 

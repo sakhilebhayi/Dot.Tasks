@@ -10,7 +10,8 @@
                          data-task="{{ $task->id }}" data-status="{{ $task->status_id }}" data-title="{{ $task->title }}" @if($canWork) aria-describedby="drag-help" @endif
                          @if($task->isBlocked()) data-blocked @endif
                          wire:click="$dispatch('open-task', { taskId: {{ $task->id }} })"
-                         x-on:keydown.enter="$dispatch('open-task', { taskId: {{ $task->id }} })">
+                         x-on:keydown.enter="$dispatch('open-task', { taskId: {{ $task->id }} })"
+                         x-on:keydown.space.self.prevent="$dispatch('open-task', { taskId: {{ $task->id }} })">
                         @if(in_array($task->priority, ['urgent', 'high', 'low'], true))
                             <span class="notch {{ $task->priority }}" title="{{ ucfirst($task->priority) }} priority"></span>
                         @endif
