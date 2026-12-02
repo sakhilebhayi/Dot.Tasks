@@ -12,6 +12,7 @@ use App\Models\TaskList;
 use App\Models\TaskTemplate;
 use App\Models\User;
 use App\Services\AiTaskBreakdownService;
+use App\Services\AuditLog;
 use App\Services\CommentMentions;
 use App\Services\Files\AttachmentFilings;
 use App\Services\Files\FilesClient;
@@ -706,6 +707,11 @@ class TaskDetail extends Component
         }
 
         app(TaskHistory::class)->record($this->task, 'comment', 'Removed a comment');
+
+        // EA-4 (A-05): the task's own history goes when the task is purged; this stays with the company.
+        if ($this->task->taskList && ! $this->task->taskList->is_inbox) {
+            AuditLog::record($this->task->taskList->team_id, 'removed', 'Removed a comment'.($comment->user_id !== $user->id ? ' by someone else' : '').' on the task "'.$this->task->title.'"');
+        }
 
         $this->task = $this->task->fresh(self::RELATIONS);
     }

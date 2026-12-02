@@ -5,6 +5,7 @@ namespace App\Actions\Jetstream;
 use App\Mail\TeamInvitation;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\AuditLog;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +37,8 @@ class InviteTeamMember implements InvitesTeamMembers
             'email' => $email,
             'role' => $role,
         ]);
+
+        AuditLog::record($team, 'member', 'Invited '.$email.' to the team as '.($role ?? 'a member'));
 
         // EA-3 E-10: the row is written (and committed) first, then the mail goes. If the mail server refuses, the
         // invitation is taken back and the admin sees why, instead of a 500 and an invitation nobody was told about.

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\Auth\EcosystemAuthController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\DashboardController;
@@ -89,6 +90,7 @@ Route::middleware([
     Route::get('/reports', fn () => view('tasks.reports'))->name('reports.index');
     Route::get('/connections', fn () => view('tasks.integrations'))->name('tasks.connections');
     Route::get('/audit', fn () => view('tasks.audit'))->name('tasks.audit');
+    Route::get('/audit/export', AuditExportController::class)->middleware('throttle:10,1')->name('tasks.audit.export');
     Route::get('/reports/export', ReportExportController::class)->name('reports.export');
     Route::get('/tasks/{task}/files/{attachment}', [TaskFileController::class, 'show'])->name('tasks.files');
     Route::get('/notifications/settings', fn () => view('notifications.settings'))->name('notifications.settings');

@@ -4,6 +4,7 @@ namespace App\Actions\Ecosystem;
 
 use App\Models\Team;
 use App\Models\User;
+use App\Services\AuditLog;
 use App\Services\InfoDot\CompanyEntitlement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -34,6 +35,15 @@ class SyncTeamsFromInfoDot
      * @param  array<string, mixed>  $identity  the redeem response
      */
     public function __invoke(User $user, array $identity): void
+    {
+        // EA-4 (A-01): every membership and role change made here is recorded as InfoDot's, not the signed-in person's.
+        AuditLog::as('InfoDot', fn () => $this->applyIdentity($user, $identity));
+    }
+
+    /**
+     * @param  array<string, mixed>  $identity
+     */
+    private function applyIdentity(User $user, array $identity): void
     {
         $listed = collect($identity['teams'] ?? [])
             ->filter(fn ($t) => is_array($t) && filled($t['uuid'] ?? null) && ! ($t['personal'] ?? false))
@@ -75,6 +85,11 @@ class SyncTeamsFromInfoDot
      */
     public function recheck(User $user): void
     {
+        AuditLog::as('InfoDot', fn () => $this->recheckMemberships($user));
+    }
+
+    private function recheckMemberships(User $user): void
+    {
         if (blank($user->infodot_user_uuid)) {
             return;
         }
@@ -108,6 +123,7 @@ class SyncTeamsFromInfoDot
 
                     if (! $answer['member']) {
                         $team->users()->detach($user->id);
+                        AuditLog::record($team, 'member', 'Removed '.$user->name.' from the team (InfoDot no longer lists them)');
 
                         if ($user->current_team_id === $team->id) {
                             $user->forceFill(['current_team_id' => null])->save();
@@ -116,7 +132,7 @@ class SyncTeamsFromInfoDot
                         continue;
                     }
 
-                    $team->users()->updateExistingPivot($user->id, ['role' => $this->localRole((string) $answer['role'])]);
+                    $this->setRole($team, $user, $this->localRole((string) $answer['role']));
                 }
             });
 
@@ -192,10 +208,24 @@ class SyncTeamsFromInfoDot
         $localRole = $this->localRole($role);
 
         if ($user->belongsToTeam($team)) {
-            $team->users()->updateExistingPivot($user->id, ['role' => $localRole]);
+            $this->setRole($team, $user, $localRole);
         } else {
             $team->users()->attach($user->id, ['role' => $localRole]);
+            AuditLog::record($team, 'member', 'Added '.$user->name.' to the team as '.$localRole);
         }
+    }
+
+    /** EA-4 (A-01): a role change is written with the old role and the new one. */
+    private function setRole(Team $team, User $user, string $role): void
+    {
+        $old = DB::table('team_user')->where('team_id', $team->id)->where('user_id', $user->id)->value('role');
+
+        if ($old === $role) {
+            return;
+        }
+
+        $team->users()->updateExistingPivot($user->id, ['role' => $role]);
+        AuditLog::record($team, 'member', 'Changed the role of '.$user->name.' from '.($old ?? 'none').' to '.$role);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Actions\Jetstream;
 
 use App\Models\Team;
+use App\Services\AuditLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Jetstream\Contracts\DeletesTeams;
@@ -15,6 +16,9 @@ class DeleteTeam implements DeletesTeams
      */
     public function delete(Team $team): void
     {
+        // EA-4 (A-04): the record of a company outlives it (the audit rows keep its id and name).
+        AuditLog::record($team, 'removed', 'Deleted the team "'.$team->name.'"');
+
         $team->purge();
 
         $folder = "task-files/{$team->id}";

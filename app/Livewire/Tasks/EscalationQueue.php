@@ -4,6 +4,7 @@ namespace App\Livewire\Tasks;
 
 use App\Events\TaskEscalated;
 use App\Models\TaskEscalationProposal;
+use App\Services\AuditLog;
 use App\Services\NotificationPreferences;
 use App\Services\Notify\NotifyClient;
 use App\Support\EssentialCron;
@@ -61,6 +62,8 @@ class EscalationQueue extends Component
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
         ]);
+
+        AuditLog::record($proposal->task->taskList->team_id, 'decided', 'Approved the escalation of the task "'.$proposal->task->title.'"');
 
         // There is no in-app notification for an escalation. The email goes to the person whose task it is,
         // unless they are the one approving it, have left the team, or turned the email off.
@@ -120,6 +123,8 @@ class EscalationQueue extends Component
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
         ]);
+
+        AuditLog::record($proposal->task->taskList->team_id, 'decided', 'Rejected the escalation of the task "'.$proposal->task->title.'"');
 
         $this->rejectingProposalId = null;
         $this->rejectReason = '';
