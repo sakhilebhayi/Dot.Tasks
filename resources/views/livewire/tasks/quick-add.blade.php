@@ -1,6 +1,6 @@
 <div>
     @if($addedId && ! $open)
-        <div class="flash" role="status" wire:key="added-{{ $addedId }}" x-data x-init="setTimeout(() => $wire.set('addedId', null), 6000)">
+        <div class="flash" role="status" wire:key="added-{{ $addedId }}" x-data x-init="setTimeout(() => $wire.set('addedId', null), 15000)">
             Added to {{ $addedTo }}.
             <button type="button" class="link" style="color:inherit" wire:click="$dispatch('open-task', { taskId: {{ $addedId }} }); $set('addedId', null)">Open it</button>
         </div>

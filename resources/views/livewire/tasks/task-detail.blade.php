@@ -1,7 +1,7 @@
 <div>
     @if($task)
         <div class="veil" wire:click="close"></div>
-        <div class="sheet" role="dialog" aria-modal="true" aria-label="Task">
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="Task: {{ $task->title }}">
             <div class="sheet-head">
                 @can('update', $task)
                     <div class="sheet-title">
@@ -12,6 +12,7 @@
                 @else
                     <h2 class="sheet-title">{{ $task->title }}</h2>
                 @endcan
+                <span class="saved" data-saved role="status" aria-live="polite"></span>
                 <button class="icon-btn" wire:click="close" aria-label="Close"><x-icon name="close" /></button>
             </div>
             <div class="sheet-body">

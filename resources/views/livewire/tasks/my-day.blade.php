@@ -67,7 +67,7 @@
                             @include('livewire.tasks.partials.day-card', ['planned' => false, 'key' => $key])
                         @endforeach
                     </div>
-                    @if($tasks->isEmpty())<p class="source-empty">Nothing here.</p>@endif
+                    @if($tasks->isEmpty())<p class="source-empty">{{ ['approve' => 'Nothing is waiting for your approval.', 'overdue' => 'Nothing is overdue.', 'day' => 'Nothing is due on this day.', 'attention' => 'Nothing needs your attention.', 'upcoming' => 'Nothing is due in the next few days.'][$key] ?? 'Nothing here.' }}</p>@endif
                 </section>
             @endforeach
             @if($this->finished->isNotEmpty())
