@@ -20,6 +20,7 @@ use Livewire\Attributes\Url;
 trait ShowsBoardTasks
 {
     use FiltersTasks;
+    use ReportsBoardStamp;
     use ShowsInBatches;
 
     public TaskList $taskList;

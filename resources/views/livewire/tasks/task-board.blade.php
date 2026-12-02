@@ -6,6 +6,9 @@
         @else
             @error('restore')<p class="alert">{{ $message }}</p>@enderror
             @error('delete')<p class="alert">{{ $message }}</p>@enderror
+            @if($this->archivedTotal > $this->archivedTasks->count())
+                <p style="color:var(--muted)">Showing the newest {{ number_format($this->archivedTasks->count()) }} of {{ number_format($this->archivedTotal) }} archived tasks.</p>
+            @endif
             <div class="rows">
                 @foreach($this->archivedTasks as $archived)
                     <div class="row" wire:key="archived-{{ $archived->id }}">

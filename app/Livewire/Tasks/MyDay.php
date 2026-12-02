@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tasks;
 
+use App\Livewire\Concerns\ReportsBoardStamp;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\DashboardFigures;
@@ -23,6 +24,8 @@ use Livewire\Component;
 /** One person's day: the week ahead in a rack, the plan in their own order, and what is asking for attention. */
 class MyDay extends Component
 {
+    use ReportsBoardStamp;
+
     private const SHOWN = 30;
 
     /** The day picked in the rack; today until another is picked. */

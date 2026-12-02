@@ -9,6 +9,7 @@ use App\Services\NotificationPreferences;
 use App\Services\Notify\NotifyClient;
 use App\Support\EssentialCron;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -54,14 +55,29 @@ class EscalationQueue extends Component
             return;
         }
 
-        $proposal->task->update(['escalated_at' => now()]);
-        TaskEscalated::dispatch($proposal->task);
+        // EA-5 (Q-03): the decision is claimed with one conditional update, so two admins pressing at once cannot both
+        // win: the loser changes nothing and sends nothing.
+        $claimed = DB::transaction(function () use ($proposal) {
+            $won = TaskEscalationProposal::whereKey($proposal->id)->where('status', 'pending')->update([
+                'status' => 'approved',
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+            ]) === 1;
 
-        $proposal->update([
-            'status' => 'approved',
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+            if ($won) {
+                $proposal->task->update(['escalated_at' => now()]);
+            }
+
+            return $won;
+        });
+
+        if (! $claimed) {
+            unset($this->pendingProposals);
+
+            return;
+        }
+
+        TaskEscalated::dispatch($proposal->task);
 
         AuditLog::record($proposal->task->taskList->team_id, 'decided', 'Approved the escalation of the task "'.$proposal->task->title.'"');
 
@@ -117,12 +133,20 @@ class EscalationQueue extends Component
             return;
         }
 
-        $proposal->update([
+        $won = TaskEscalationProposal::whereKey($proposal->id)->where('status', 'pending')->update([
             'status' => 'rejected',
             'rejected_reason' => $this->rejectReason,
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
-        ]);
+        ]) === 1;
+
+        if (! $won) {
+            $this->rejectingProposalId = null;
+            $this->rejectReason = '';
+            unset($this->pendingProposals);
+
+            return;
+        }
 
         AuditLog::record($proposal->task->taskList->team_id, 'decided', 'Rejected the escalation of the task "'.$proposal->task->title.'"');
 

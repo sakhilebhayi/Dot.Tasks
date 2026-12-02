@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -38,9 +39,15 @@ class TaskAttachments
 
     public function remove(TaskAttachment $attachment): void
     {
-        Storage::disk('local')->delete($attachment->path);
-        $attachment->delete();
+        // EA-5 (F-02): the row and its history go together, and the file only after that has committed: a row can come
+        // back from a rollback, a deleted file cannot.
+        $path = $attachment->path;
 
-        $this->history->record($attachment->task, 'file', 'Removed '.$attachment->name);
+        DB::transaction(function () use ($attachment) {
+            $attachment->delete();
+            $this->history->record($attachment->task, 'file', 'Removed '.$attachment->name);
+        });
+
+        Storage::disk('local')->delete($path);
     }
 }

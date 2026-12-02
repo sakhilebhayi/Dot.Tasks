@@ -45,17 +45,45 @@ class TaskBoard extends Component
         return $this->show === 'archived';
     }
 
+    /** The most cards one column hands to a swimlane view (the board without lanes loads only what it shows). */
+    private const LANE_LIMIT = 500;
+
+    /**
+     * EA-5 (P-02): a column loads only the cards it shows (one more, to know there are others), not every task on the
+     * board; the counts come from one grouped query. Subtasks are counted in the query, never loaded to be counted.
+     */
     #[Computed]
     public function tasksByStatus(): array
     {
-        $tasks = $this->filteredQuery()
-            ->with(['assignee', 'labels', 'subtasks', 'blockedBy'])
-            ->orderBy('tasks.sort_order')
-            ->orderBy('tasks.id')
-            ->get()
-            ->groupBy('status_id');
+        $limit = $this->lanes === '' ? $this->batch + 1 : self::LANE_LIMIT;
 
-        return $this->columns->mapWithKeys(fn (TaskStatus $column) => [$column->id => $tasks->get($column->id, collect())])->all();
+        return $this->columns->mapWithKeys(fn (TaskStatus $column) => [
+            $column->id => $this->filteredQuery()
+                ->where('tasks.status_id', $column->id)
+                ->with(['assignee', 'labels', 'blockedBy'])
+                ->withCount(['subtasks', 'subtasks as subtasks_done_count' => fn ($q) => $q->where('status', 'done')])
+                ->orderBy('tasks.sort_order')
+                ->orderBy('tasks.id')
+                ->limit($limit)
+                ->get(),
+        ])->all();
+    }
+
+    /**
+     * How many cards each column holds under the current filters, whatever is loaded.
+     *
+     * @return array<int, int>
+     */
+    #[Computed]
+    public function columnTotals(): array
+    {
+        return $this->filteredQuery()
+            ->reorder()
+            ->selectRaw('tasks.status_id as column_id, count(*) as total')
+            ->groupBy('tasks.status_id')
+            ->pluck('total', 'column_id')
+            ->map(fn ($n) => (int) $n)
+            ->all();
     }
 
     /**
@@ -107,7 +135,17 @@ class TaskBoard extends Component
             ->with(['labels', 'parent' => fn ($q) => $q->withArchived()])
             ->orderByDesc('tasks.archived_at')
             ->orderByDesc('tasks.id')
+            ->limit(self::ARCHIVED_LIMIT)
             ->get();
+    }
+
+    /** EA-5 (P-02): the archived list shows the newest ones, with how many there are in all. */
+    private const ARCHIVED_LIMIT = 200;
+
+    #[Computed]
+    public function archivedTotal(): int
+    {
+        return $this->archivedQuery()->count();
     }
 
     /** @return Builder<Task> */
@@ -168,7 +206,7 @@ class TaskBoard extends Component
 
     protected function forgetTasks(): void
     {
-        unset($this->columns, $this->tasksByStatus, $this->swimlanes, $this->archivedTasks, $this->filtersActive);
+        unset($this->columns, $this->tasksByStatus, $this->columnTotals, $this->swimlanes, $this->archivedTasks, $this->archivedTotal, $this->filtersActive);
     }
 
     protected function ownSettings(): array

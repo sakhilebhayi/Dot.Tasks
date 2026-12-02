@@ -1,7 +1,7 @@
 <div class="rack kanban-scroll" data-rack tabindex="0" role="region" aria-label="{{ $lane['name'] ?: 'Task board' }} columns">
     @foreach($this->columns as $column)
         <div class="slot kanban-col" wire:key="slot-{{ $lane['key'] }}-{{ $column->id }}">
-            <h2 class="slot-head">{{ $column->name }} <span class="count">{{ $lane['columns'][$column->id]->count() }}</span></h2>
+            <h2 class="slot-head">{{ $column->name }} <span class="count">{{ $this->lanes === '' ? ($this->columnTotals[$column->id] ?? 0) : $lane['columns'][$column->id]->count() }}</span></h2>
             <div class="slot-body" data-list data-status="{{ $column->id }}" data-category="{{ $column->category }}" data-name="{{ $column->name }}" @if($lane['key'] !== '') data-lane="{{ $lane['key'] }}" @endif
                  @if($canWork) wire:key="cards-{{ $lane['key'] }}-{{ $column->id }}" x-data="boardColumn" x-on:keydown="keys($event)" @endif
                  @if($lane['columns'][$column->id]->count() > $this->batch) data-after="{{ $lane['columns'][$column->id]->get($this->batch)->id }}" @endif>
@@ -28,8 +28,8 @@
                         <div class="card-meta">
                             <span class="sr">{{ ucfirst($task->priority) }}</span>
                             <x-task-due :task="$task" />
-                            @if($task->subtasks->isNotEmpty())
-                                <span class="num">{{ $task->subtasks->where('status', 'done')->count() }}/{{ $task->subtasks->count() }} subtasks</span>
+                            @if($task->subtasks_count > 0)
+                                <span class="num">{{ $task->subtasks_done_count }}/{{ $task->subtasks_count }} subtasks</span>
                             @endif
                             @if($task->assignee)
                                 <span class="person" title="{{ $task->assignee->name }}">{{ strtoupper(substr($task->assignee->name, 0, 1)) }}</span>
@@ -39,7 +39,7 @@
                 @endforeach
             </div>
             @if($lane['columns'][$column->id]->count() > $this->batch)
-                <button type="button" class="add-line" wire:click="showMore">Show more, {{ number_format($lane['columns'][$column->id]->count() - $this->batch) }} left</button>
+                <button type="button" class="add-line" wire:click="showMore">Show more, {{ number_format(($this->lanes === '' ? ($this->columnTotals[$column->id] ?? 0) : $lane['columns'][$column->id]->count()) - $this->batch) }} left</button>
             @endif
             @if($canWork && $column->category !== 'done')
                 <div class="slot-foot" wire:key="foot-{{ $lane['key'] }}-{{ $column->id }}" x-data="{ adding: false, title: '' }">
