@@ -325,9 +325,11 @@ class Automations
             // EA-5 (P-06): a plain comparison on the date (so its index can be used), and only tasks this rule has not
             // already handled for their current due date. Without that, the same first 500 were read every five minutes
             // and anything past them was never reached.
-            $key = DB::connection()->getDriverName() === 'mysql'
-                ? "concat('overdue:', tasks.id, ':', substr(tasks.due_date, 1, 10))"
-                : "'overdue:' || tasks.id || ':' || substr(tasks.due_date, 1, 10)";
+            $key = match (DB::connection()->getDriverName()) {
+                'mysql', 'mariadb' => "concat('overdue:', tasks.id, ':', date_format(tasks.due_date, '%Y-%m-%d'))",
+                'pgsql' => "'overdue:' || tasks.id || ':' || to_char(tasks.due_date, 'YYYY-MM-DD')",
+                default => "'overdue:' || tasks.id || ':' || substr(tasks.due_date, 1, 10)",
+            };
 
             $tasks = Task::forTeamUnscoped($rule->team_id)
                 ->when($rule->task_list_id, fn ($q) => $q->where('tasks.task_list_id', $rule->task_list_id))
