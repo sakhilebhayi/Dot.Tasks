@@ -33,17 +33,22 @@ class SyncTeamsFromInfoDot
 {
     /**
      * @param  array<string, mixed>  $identity  the redeem response
+     * @param  bool  $followActive  what belongs to a sign-in: the company InfoDot says is active becomes the current
+     *                              team, and a person on a refused workspace is moved off it (R-81: false when the same
+     *                              rules are applied during a session, where the person stays where they are working)
+     * @param  bool  $revoke  detach the person from companies InfoDot no longer lists (R-81: false when the caller
+     *                        confirms each of those with InfoDot's membership question instead, see recheck)
      */
-    public function __invoke(User $user, array $identity): void
+    public function __invoke(User $user, array $identity, bool $followActive = true, bool $revoke = true): void
     {
         // EA-4 (A-01): every membership and role change made here is recorded as InfoDot's, not the signed-in person's.
-        AuditLog::as('InfoDot', fn () => $this->applyIdentity($user, $identity));
+        AuditLog::as('InfoDot', fn () => $this->applyIdentity($user, $identity, $followActive, $revoke));
     }
 
     /**
      * @param  array<string, mixed>  $identity
      */
-    private function applyIdentity(User $user, array $identity): void
+    private function applyIdentity(User $user, array $identity, bool $followActive, bool $revoke): void
     {
         $listed = collect($identity['teams'] ?? [])
             ->filter(fn ($t) => is_array($t) && filled($t['uuid'] ?? null) && ! ($t['personal'] ?? false))
@@ -56,15 +61,21 @@ class SyncTeamsFromInfoDot
         // no workspace without an InfoDot company is a way in (see EnsureCompanyEntitled).
         $personalRefused = CompanyEntitlement::personalAnswer($identity) === false;
 
-        DB::transaction(function () use ($user, $listed, $admitted, $refused, $personalRefused, $identity) {
+        DB::transaction(function () use ($user, $listed, $admitted, $refused, $personalRefused, $identity, $followActive, $revoke) {
             foreach ($admitted as $uuid => $info) {
                 $this->apply($user, (string) $uuid, $info);
                 $this->forgetCachedTeams($user);
             }
 
             // Everything InfoDot lists is kept, entitled or not: a company without the platform keeps its people.
-            $this->revoke($user, $listed->keys()->all());
+            if ($revoke) {
+                $this->revoke($user, $listed->keys()->all());
+            }
             $this->forgetCachedTeams($user);
+
+            if (! $followActive) {
+                return;
+            }
 
             $active = $identity['current_team_uuid'] ?? null;
             $team = $active && $admitted->has($active) ? Team::where('infodot_team_uuid', $active)->first() : null;
@@ -88,7 +99,25 @@ class SyncTeamsFromInfoDot
         AuditLog::as('InfoDot', fn () => $this->recheckMemberships($user));
     }
 
-    private function recheckMemberships(User $user): void
+    /**
+     * R-81: the same question for the named companies only, asked while the person works (InfoDot's answer about the
+     * person no longer lists them). Nothing else differs from recheck, except that someone who leaves is announced as
+     * any other departing member is (TeamMemberRemoved), so their open tasks in that company are left unassigned and
+     * the removal is recorded once, by the usual listener.
+     *
+     * @param  list<string>  $companyUuids
+     */
+    public function recheckUnlisted(User $user, array $companyUuids): void
+    {
+        if ($companyUuids !== []) {
+            AuditLog::as('InfoDot', fn () => $this->recheckMemberships($user, $companyUuids));
+        }
+    }
+
+    /**
+     * @param  list<string>|null  $only  null asks about every company the person holds here (the sign-in re-check)
+     */
+    private function recheckMemberships(User $user, ?array $only = null): void
     {
         if (blank($user->infodot_user_uuid)) {
             return;
@@ -99,7 +128,7 @@ class SyncTeamsFromInfoDot
             $answers = [];
 
             // Asked before anything is written, so no write is held open across a network call.
-            foreach ($user->allTeams()->filter(fn (Team $team) => filled($team->infodot_team_uuid) && ! $team->personal_team) as $team) {
+            foreach ($user->allTeams()->filter(fn (Team $team) => filled($team->infodot_team_uuid) && ! $team->personal_team && ($only === null || in_array($team->infodot_team_uuid, $only, true))) as $team) {
                 $answer = $entitlement->membership((string) $team->infodot_team_uuid, (string) $user->infodot_user_uuid);
 
                 if ($answer !== null) {
@@ -111,7 +140,7 @@ class SyncTeamsFromInfoDot
                 return;
             }
 
-            DB::transaction(function () use ($user, $answers) {
+            DB::transaction(function () use ($user, $answers, $only) {
                 foreach ($answers as [$team, $answer]) {
                     if ($team->user_id === $user->id) {
                         if (! $answer['member']) {
@@ -123,7 +152,13 @@ class SyncTeamsFromInfoDot
 
                     if (! $answer['member']) {
                         $team->users()->detach($user->id);
-                        AuditLog::record($team, 'member', 'Removed '.$user->name.' from the team (InfoDot no longer lists them)');
+
+                        if ($only === null) {
+                            AuditLog::record($team, 'member', 'Removed '.$user->name.' from the team (InfoDot no longer lists them)');
+                        } else {
+                            // EA-3 E-03: the same event as a removal in this app, so their open tasks there are unassigned.
+                            TeamMemberRemoved::dispatch($team, $user);
+                        }
 
                         if ($user->current_team_id === $team->id) {
                             $user->forceFill(['current_team_id' => null])->save();
