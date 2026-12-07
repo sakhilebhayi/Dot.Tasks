@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureCompanyEntitled;
+use App\Http\Middleware\FollowBusinessContext;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\UseTeamClock;
 use App\Services\Guardian\ErrorCounter;
@@ -20,7 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, so the health check, error pages, Livewire requests and /csp-report carry the headers too.
         $middleware->append(SecurityHeaders::class);
-        $middleware->web(append: [UseTeamClock::class, EnsureCompanyEntitled::class]);
+        // R-81: first, a signed-in person's companies follow InfoDot during the session (off unless DOTCONNECT_ENABLED; it
+        // does nothing for a guest). It runs before the clock and the company check, so a person who has just lost a
+        // company sees the dates of, and is asked about, a workspace they still have.
+        $middleware->web(append: [FollowBusinessContext::class, UseTeamClock::class, EnsureCompanyEntitled::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Feeds the Guardian's hourly error counter. The counter swallows its own failures, so this cannot break reporting.
