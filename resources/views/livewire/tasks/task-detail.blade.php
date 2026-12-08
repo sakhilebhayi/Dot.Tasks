@@ -27,6 +27,12 @@
                     </div>
                 @endif
                 @error('status')<p role="alert" class="alert">{{ $message }}</p>@enderror
+                @if($task->source)
+                    <p class="task-origin" style="margin:0 0 12px;color:var(--muted);font-size:var(--dot-text-caption-size)">
+                        {{ $task->source_label ? 'From a process in InfoDot: '.$task->source_label.'.' : 'From a process in InfoDot.' }} Marking it done ticks the step there.
+                        @if($task->source_url)<a class="link" href="{{ $task->source_url }}" rel="noopener" target="_blank">Open the run in InfoDot</a>@endif
+                    </p>
+                @endif
                 @if($this->openBlockers->isNotEmpty() && $task->status !== 'done')
                     <p class="blocked-line" style="margin:0 0 8px">This task cannot be marked done until {{ $this->openBlockers->count() === 1 ? 'its blocker is' : 'its blockers are' }} done.</p>
                 @endif

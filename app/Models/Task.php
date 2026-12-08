@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Models\Concerns\Archivable;
 use App\Models\Scopes\NotArchivedScope;
 use App\Services\Automations;
+use App\Services\InfoDot\TasksWorkReceiver;
 use App\Support\Today;
+use Dot\Connect\Work\WorkUpdates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +51,12 @@ class Task extends Model
     {
         static::created(fn (Task $task) => app(Automations::class)->fire('created', $task, 'created:'.$task->id));
 
+        // A task made for an InfoDot process step tells InfoDot when it is started, finished, opened again or removed, after
+        // the response and never inside the change itself. InfoDot also asks every minute, so a lost report is caught.
+        static::updated(fn (Task $task) => $task->source !== null && $task->wasChanged('status') ? $task->reportToInfoDot() : null);
+        static::deleted(fn (Task $task) => $task->source !== null ? $task->reportToInfoDot() : null);
+        static::restored(fn (Task $task) => $task->source !== null ? $task->reportToInfoDot() : null);
+
         static::saving(function (Task $task) {
             // However a task came to be done, the reports need to know when.
             if ($task->status === 'done' && $task->completed_at === null) {
@@ -66,6 +74,20 @@ class Task extends Model
                 $task->status_id = TaskList::withArchived()->find($task->task_list_id)?->columnFor($status)?->id;
             }
         });
+    }
+
+    /** Tell InfoDot where this task stands, once the response has gone (work contract 0.4). */
+    public function reportToInfoDot(): void
+    {
+        $id = $this->id;
+
+        dispatch(function () use ($id) {
+            $task = self::withTrashed()->find($id);
+
+            if ($task !== null && $task->source !== null) {
+                app(WorkUpdates::class)->tryReport($task->source, TasksWorkReceiver::receipt($task));
+            }
+        })->afterResponse();
     }
 
     /**
