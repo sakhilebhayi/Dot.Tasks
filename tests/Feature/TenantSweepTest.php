@@ -62,7 +62,7 @@ class TenantSweepTest extends TestCase
      * R-81: the api/connect/v1/* routes belong to the shared Connect package. They answer 404 while DOTCONNECT_ENABLED is false, and
      * with it on each one needs a pass signed by InfoDot (no session, so no sign-in middleware).
      */
-    private const PUBLIC_ROUTES = ['/', 'api/connect/v1/events', 'api/connect/v1/health', 'api/connect/v1/open', 'api/connect/v1/records', 'api/connect/v1/summary', 'auth/ecosystem', 'cookies', 'csp-report', 'privacy-policy', 'ready', 'sso/backchannel-logout', 'sso/callback', 'sso/claim', 'sso/claim/cancel', 'sso/claim/resend', 'sso/login', 'sso/logout', 'terms-of-service', 'up', 'up/realtime', 'up/scheduler'];
+    private const PUBLIC_ROUTES = ['/', 'api/connect/v1/events', 'api/connect/v1/health', 'api/connect/v1/open', 'api/connect/v1/records', 'api/connect/v1/summary', 'api/connect/v1/work', 'api/connect/v1/work/status', 'auth/ecosystem', 'cookies', 'csp-report', 'privacy-policy', 'ready', 'sso/backchannel-logout', 'sso/callback', 'sso/claim', 'sso/claim/cancel', 'sso/claim/resend', 'sso/login', 'sso/logout', 'terms-of-service', 'up', 'up/realtime', 'up/scheduler'];
 
     /** Actions on a page the attacker owns, with ids that belong to the other business. */
     public static function actions(): array

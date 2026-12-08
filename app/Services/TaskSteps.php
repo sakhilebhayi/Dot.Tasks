@@ -58,7 +58,7 @@ class TaskSteps
     public function duplicate(Task $task): Task
     {
         return DB::transaction(function () use ($task) {
-            $copy = $task->replicate(['completed_at', 'completed_by', 'completion_note', 'escalated_at', 'recurrence_parent_id', 'recurrence_source_id', 'archived_at', 'actual_minutes']);
+            $copy = $task->replicate(['completed_at', 'completed_by', 'completion_note', 'escalated_at', 'recurrence_parent_id', 'recurrence_source_id', 'archived_at', 'actual_minutes', 'source', 'source_url', 'source_label']);
             $copy->title = $task->title.' (copy)';
             $copy->status = 'todo';
             $copy->creator_id = auth()->id();
@@ -68,7 +68,7 @@ class TaskSteps
             $copy->collaborators()->sync($task->collaborators->pluck('id'));
 
             foreach ($task->subtasks as $sub) {
-                $inner = $sub->replicate(['completed_at', 'completed_by', 'completion_note', 'archived_at', 'actual_minutes']);
+                $inner = $sub->replicate(['completed_at', 'completed_by', 'completion_note', 'archived_at', 'actual_minutes', 'source', 'source_url', 'source_label']);
                 $inner->parent_id = $copy->id;
                 $inner->status = 'todo';
                 $inner->save();
