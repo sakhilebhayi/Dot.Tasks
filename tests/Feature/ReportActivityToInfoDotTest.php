@@ -114,4 +114,27 @@ class ReportActivityToInfoDotTest extends TestCase
         $this->hubDown = true;
         $this->artisan('tasks:report-activity')->expectsOutputToContain('1 not reached')->assertSuccessful();
     }
+
+    public function test_each_report_carries_the_company_figures_and_each_item_its_kind_and_due_date(): void
+    {
+        [$owner, $board] = $this->company();
+        $this->task($board, $owner, 'Late', '2026-12-08', ['assignee_id' => $owner->id]);
+        $this->task($board, $owner, 'Today', '2026-12-10');
+        $this->task($board, $owner, 'Busy', '2026-12-20', ['status' => 'in_progress', 'assignee_id' => $owner->id]);
+        $this->task($board, $owner, 'Done Monday', null, ['status' => 'done', 'completed_at' => '2026-12-07 09:00:00']);
+        $this->task($board, $owner, 'Done last week', null, ['status' => 'done', 'completed_at' => '2026-12-04 09:00:00']);
+        $this->task($board, $owner, 'Nobody', null);
+
+        $this->artisan('tasks:report-activity')->assertSuccessful();
+
+        $figures = collect($this->reports[0]['summary'])->mapWithKeys(fn ($f) => [$f['label'] => [$f['count'], $f['tone']]])->all();
+        $this->assertSame([
+            'Overdue' => [1, 'attention'], 'Due today' => [1, 'warning'], 'In progress' => [1, 'normal'],
+            'Done this week' => [1, 'good'], 'Nobody assigned' => [2, 'warning'],
+        ], $figures);
+
+        $items = collect($this->reports[0]['items'])->keyBy('title');
+        $this->assertSame(['overdue', '2026-12-08'], [$items['Late']['kind'], $items['Late']['due']]);
+        $this->assertSame(['due_today', '2026-12-10'], [$items['Today']['kind'], $items['Today']['due']]);
+    }
 }

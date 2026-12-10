@@ -17,6 +17,10 @@ use Illuminate\Console\Command;
  *
  * A task with an assignee who signed in through InfoDot is shown to that person only; one assigned to anyone else is shown to the
  * company's owners and admins; an unassigned one to everyone in the company. Nothing runs while Dot Connect is off.
+ *
+ * Digital office, O3: each item also says its kind (overdue or due today) and due date, and each report carries the company's figures for
+ * its card on InfoDot: overdue, due today, in progress, done this week and open tasks with nobody assigned. Task lists are company-wide,
+ * so the figures are for everyone in the company.
  */
 class ReportActivityToInfoDot extends Command
 {
@@ -45,6 +49,7 @@ class ReportActivityToInfoDot extends Command
                         'company' => $team->infodot_team_uuid,
                         'items' => $this->items($team),
                         'complete' => true,
+                        'summary' => $this->summary($team),
                     ]);
                 } catch (\Throwable) {
                     $failed++;
@@ -59,6 +64,33 @@ class ReportActivityToInfoDot extends Command
         $this->info("Reported for {$sent} companies, {$failed} not reached.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The company's figures for its card on InfoDot. A figure with nothing in it is still sent, so the card can say none.
+     *
+     * @return list<array{label: string, count: int, tone: string, url: string}>
+     */
+    private function summary(Team $team): array
+    {
+        $today = Today::date()->startOfDay();
+        $tasks = fn () => Task::query()->whereHas('taskList', fn ($list) => $list->where('team_id', $team->id));
+        $open = fn () => $tasks()->where('status', '!=', 'done');
+        $url = route('dashboard');
+
+        $overdue = $open()->whereNotNull('due_date')->whereDate('due_date', '<', $today)->count();
+        $dueToday = $open()->whereDate('due_date', $today)->count();
+        $doing = $open()->where('status', 'in_progress')->count();
+        $done = $tasks()->where('status', 'done')->where('completed_at', '>=', $today->copy()->startOfWeek())->count();
+        $nobody = $open()->whereNull('assignee_id')->count();
+
+        return [
+            ['label' => 'Overdue', 'count' => $overdue, 'tone' => $overdue > 0 ? 'attention' : 'normal', 'url' => $url],
+            ['label' => 'Due today', 'count' => $dueToday, 'tone' => $dueToday > 0 ? 'warning' : 'normal', 'url' => $url],
+            ['label' => 'In progress', 'count' => $doing, 'tone' => 'normal', 'url' => $url],
+            ['label' => 'Done this week', 'count' => $done, 'tone' => $done > 0 ? 'good' : 'normal', 'url' => $url],
+            ['label' => 'Nobody assigned', 'count' => $nobody, 'tone' => $nobody > 0 ? 'warning' : 'normal', 'url' => $url],
+        ];
     }
 
     /** @return list<array<string, string>> */
@@ -84,6 +116,8 @@ class ReportActivityToInfoDot extends Command
                     'id' => 'task-'.$task->id,
                     'title' => mb_substr((string) $task->title, 0, 160),
                     'what' => $overdue ? 'Overdue since '.$task->due_date->format('j M') : 'Due today',
+                    'kind' => $overdue ? 'overdue' : 'due_today',
+                    'due' => $task->due_date->toDateString(),
                     'url' => TaskLink::to($task),
                     'at' => ($overdue ? $task->due_date->copy()->addDay()->startOfDay() : $today)->toIso8601String(),
                     'priority' => $overdue ? 'high' : 'normal',
