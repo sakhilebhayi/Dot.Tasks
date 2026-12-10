@@ -52,7 +52,7 @@ class EssentialCronTest extends TestCase
     }
 
     /** The jobs that must keep running under the owner's order, and the ones that must not, by name. */
-    private const KEPT = ['scheduler-heartbeat', 'queue-heartbeat', 'tasks:check-due-soon', 'tasks:run-rules'];
+    private const KEPT = ['scheduler-heartbeat', 'queue-heartbeat', 'tasks:check-due-soon', 'tasks:run-rules', 'tasks:report-activity'];
 
     private const PAUSED = ['tasks:detect-escalation-candidates', 'tasks:publish-metrics', 'tasks:purge-removed', 'model:prune', 'tasks:prune-notifications'];
 

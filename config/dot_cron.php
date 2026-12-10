@@ -20,5 +20,8 @@ return [
         // Rules send notifications (a "notify" or "assign" action, approval requests, mentions in a rule comment and
         // the "a rule did not run" notice). Paused, delayed and retried runs waited forever (EA-3 E-01, owner-approved).
         'tasks:run-rules',
+        // Business workspace W4: feeds the company's activity and notifications centre on InfoDot (no email; listed here because
+        // the workspace's notices are what it carries). Remove this line to pause it with the other jobs.
+        'tasks:report-activity',
     ],
 ];
