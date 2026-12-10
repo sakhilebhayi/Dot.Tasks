@@ -6,11 +6,9 @@ use App\Models\Task;
 use App\Models\Team;
 use App\Support\TaskLink;
 use App\Support\Today;
-use Dot\Connect\Exceptions\ConnectUnavailable;
 use Dot\Connect\Hub\Hub;
 use Dot\Connect\Support\Connect;
 use Illuminate\Console\Command;
-use Illuminate\Support\Collection;
 
 /**
  * Business workspace, W4: tells InfoDot, for each company linked to it, which tasks need attention now (overdue, or due today), so the
@@ -45,10 +43,10 @@ class ReportActivityToInfoDot extends Command
                 try {
                     $response = $hub->request()->post('/activity', [
                         'company' => $team->infodot_team_uuid,
-                        'items' => $this->items($team)->all(),
+                        'items' => $this->items($team),
                         'complete' => true,
                     ]);
-                } catch (ConnectUnavailable|\Throwable) {
+                } catch (\Throwable) {
                     $failed++;
 
                     return;
@@ -63,8 +61,8 @@ class ReportActivityToInfoDot extends Command
         return self::SUCCESS;
     }
 
-    /** @return Collection<int, array<string, mixed>> */
-    private function items(Team $team): Collection
+    /** @return list<array<string, string>> */
+    private function items(Team $team): array
     {
         $today = Today::date()->startOfDay();
 
@@ -92,6 +90,6 @@ class ReportActivityToInfoDot extends Command
                     'audience' => $audience,
                     'person' => $audience === 'person' ? $person : null,
                 ], fn ($v) => $v !== null);
-            })->values();
+            })->values()->all();
     }
 }
