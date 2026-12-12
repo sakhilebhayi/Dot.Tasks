@@ -13,8 +13,10 @@ use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Observers\AuditedSetup;
 use App\Services\AuditLog;
+use App\Services\InfoDot\TasksSummary;
 use App\Services\InfoDot\TasksWorkReceiver;
 use App\Support\EssentialCron;
+use Dot\Connect\Contracts\SummaryProvider;
 use Dot\Connect\Contracts\WorkReceiver;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -45,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Work contract 0.4: InfoDot process steps become tasks here (POST /api/connect/v1/work).
         $this->app->bind(WorkReceiver::class, TasksWorkReceiver::class);
+        $this->app->bind(SummaryProvider::class, TasksSummary::class);
     }
 
     /**
