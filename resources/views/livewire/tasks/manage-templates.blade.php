@@ -58,6 +58,25 @@
             </div>
             <div class="row-2">
                 <div class="field">
+                    <label for="template-repeats">Repeats</label>
+                    <select class="select" id="template-repeats" wire:model.live="repeats">
+                        <option value="">Does not repeat</option>
+                        @foreach(\App\Services\RecurrenceEditor::KINDS as $kind => $unit)
+                            <option value="{{ $kind }}">{{ $unit }}</option>
+                        @endforeach
+                    </select>
+                    @error('repeats')<p class="error">{{ $message }}</p>@enderror
+                </div>
+                @if($repeats !== '')
+                    <div class="field">
+                        <label for="template-repeat-every">Every how many</label>
+                        <input class="input" id="template-repeat-every" type="number" min="1" max="365" wire:model="repeatEvery">
+                        @error('repeatEvery')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                @endif
+            </div>
+            <div class="row-2">
+                <div class="field">
                     <label for="template-subtasks">Subtasks, one a line</label>
                     <textarea class="textarea" id="template-subtasks" rows="5" wire:model="subtasks"></textarea>
                 </div>
@@ -73,9 +92,10 @@
         </form>
     @endif
 
+    <h2 class="section-title">Your templates</h2>
     @if($this->templates->isEmpty())
         <div class="empty">
-            <p>No templates yet.</p>
+            <p>No templates of your own yet. Use an official one below, or copy it here to change it.</p>
             @if($this->canManage)
                 <button type="button" class="btn" style="margin-top:8px" wire:click="addStarters">Add eight to start from</button>
             @endif
@@ -89,7 +109,7 @@
                     @endif
                     <div class="row-main">
                         <b>{{ $template->name }}</b>
-                        <span>{{ count($template->subtasks ?? []) }} subtasks, {{ count($template->checklist ?? []) }} checklist lines{{ $template->due_in_days !== null ? ', due after '.$template->due_in_days.' days' : '' }}</span>
+                        <span>{{ ($r = \App\Support\OfficialTaskTemplates::describe($template->recurrence)) ? $r.'. ' : '' }}{{ count($template->subtasks ?? []) }} subtasks, {{ count($template->checklist ?? []) }} checklist lines{{ $template->due_in_days !== null ? ', due after '.$template->due_in_days.' '.\Illuminate\Support\Str::plural('day', $template->due_in_days) : '' }}</span>
                     </div>
                     <div class="row-end">
                         @if($this->boards->isNotEmpty())
@@ -104,4 +124,25 @@
             @endforeach
         </div>
     @endif
+
+    <h2 class="section-title" id="official-heading">Official templates</h2>
+    <p style="margin:0 0 8px;color:var(--muted)">Kept up to date for every team. Use one as it is, or copy it into your templates to change it.</p>
+    <div class="rows" aria-labelledby="official-heading">
+        @foreach($this->officials as $key => $official)
+            <div class="row" wire:key="official-{{ $key }}">
+                <div class="row-main">
+                    <b>{{ $official['name'] }}</b>
+                    <span>{{ ($r = \App\Support\OfficialTaskTemplates::describe($official['recurrence'])) ? $r.'. ' : '' }}{{ count($official['subtasks']) }} subtasks, {{ count($official['checklist']) }} checklist lines{{ $official['due_in_days'] ? ', due after '.$official['due_in_days'].' '.\Illuminate\Support\Str::plural('day', $official['due_in_days']) : '' }}</span>
+                </div>
+                <div class="row-end">
+                    @if($this->boards->isNotEmpty())
+                        <button type="button" class="btn small primary" wire:click="useOfficial('{{ $key }}')" aria-label="Use {{ $official['name'] }}">Use</button>
+                    @endif
+                    @if($this->canManage)
+                        <button type="button" class="btn small" wire:click="copyOfficial('{{ $key }}')" aria-label="Copy {{ $official['name'] }} into your templates">Copy</button>
+                    @endif
+                </div>
+            </div>
+        @endforeach
+    </div>
 </div>

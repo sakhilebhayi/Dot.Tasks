@@ -7,24 +7,13 @@ use App\Models\TaskList;
 use App\Models\TaskTemplate;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\OfficialTaskTemplates;
 use App\Support\Today;
 use Illuminate\Support\Facades\DB;
 
 /** Make a template from a task, make a task from a template, and offer a team some to start from. Callers authorize first. */
 class TaskTemplates
 {
-    /** Common shapes of work, offered when a team asks for them. Generic on purpose: a team edits them to fit. */
-    private const STARTERS = [
-        ['Employee onboarding', 'Onboard a new employee', 14, ['Prepare the contract', 'Set up equipment and access', 'Plan the first week', 'Introduce the team'], ['Contract signed', 'Banking details received', 'Safety induction done']],
-        ['Monthly reporting', 'Prepare the monthly report', 5, ['Collect the figures', 'Draft the report', 'Review with the manager', 'Send it out'], ['Figures checked', 'Previous actions followed up']],
-        ['Equipment inspection', 'Inspect equipment', 3, ['Inspect the equipment', 'Record what was found', 'Log any repairs needed'], ['Safety checks done', 'Inspection sheet filed']],
-        ['Procurement request', 'Request a purchase', 7, ['Define what is needed', 'Get quotes', 'Get approval', 'Place the order'], ['Budget confirmed', 'Three quotes attached']],
-        ['Incident investigation', 'Investigate an incident', 3, ['Secure the scene', 'Gather statements', 'Find the cause', 'Agree corrective actions'], ['Incident reported', 'Witnesses recorded', 'Actions assigned']],
-        ['Project handover', 'Hand over a project', 10, ['List what is complete', 'List what is open', 'Walk through it with the new owner'], ['Documents shared', 'Access transferred']],
-        ['Maintenance preparation', 'Prepare for maintenance', 7, ['Plan the work', 'Order the parts', 'Schedule the shutdown', 'Brief the team'], ['Permits in place', 'Parts on site']],
-        ['Customer follow-up', 'Follow up with a customer', 2, ['Review the last contact', 'Call the customer', 'Record the outcome'], ['Next step agreed']],
-    ];
-
     public function __construct(private readonly TaskHistory $history) {}
 
     public function fromTask(Task $task, string $name, User $by): TaskTemplate
@@ -44,6 +33,7 @@ class TaskTemplates
             'subtasks' => $task->subtasks->pluck('title')->all(),
             'checklist' => $task->checklistItems->pluck('title')->all(),
             'label_ids' => $task->labels->pluck('id')->all(),
+            'recurrence' => $this->recurrenceOf($task),
             'sort_order' => (int) TaskTemplate::where('team_id', $team->id)->max('sort_order') + 1,
         ]);
     }
@@ -75,6 +65,11 @@ class TaskTemplates
             }
 
             $task->labels()->sync($team->labels()->whereIn('id', $template->label_ids ?? [])->pluck('id'));
+            if (is_array($template->recurrence) && isset($template->recurrence['kind'], $template->recurrence['every'])) {
+                app(RecurrenceEditor::class)->set($task, OfficialTaskTemplates::rule($template->recurrence));
+                $task->refresh();
+            }
+
             $this->history->record($task, 'created', 'Made it from the template '.$template->name);
 
             if ($assignee) {
@@ -92,18 +87,70 @@ class TaskTemplates
         $order = (int) TaskTemplate::where('team_id', $team->id)->max('sort_order');
         $added = 0;
 
-        foreach (self::STARTERS as [$name, $title, $days, $subtasks, $checklist]) {
-            if ($have->contains($name)) {
+        foreach (OfficialTaskTemplates::all() as $official) {
+            if (! $official['starter'] || $have->contains($official['name'])) {
                 continue;
             }
 
-            TaskTemplate::create([
-                'team_id' => $team->id, 'created_by' => $by->id, 'name' => $name, 'title' => $title, 'priority' => 'medium',
-                'due_in_days' => $days, 'subtasks' => $subtasks, 'checklist' => $checklist, 'sort_order' => ++$order,
-            ]);
+            TaskTemplate::create($this->valuesOf($official) + ['team_id' => $team->id, 'created_by' => $by->id, 'sort_order' => ++$order]);
             $added++;
         }
 
         return $added;
+    }
+
+    /** An official template as an unsaved one, so it is used exactly as a team's own would be, without copying it. */
+    public function official(string $key): ?TaskTemplate
+    {
+        $official = OfficialTaskTemplates::find($key);
+
+        return $official === null ? null : new TaskTemplate($this->valuesOf($official));
+    }
+
+    /**
+     * Copy an official template into the team's own, to change it. A name the team already uses gets " (copy)",
+     * " (copy 2)" and so on, so nothing the team wrote is touched.
+     */
+    public function copyOfficial(string $key, Team $team, User $by): ?TaskTemplate
+    {
+        $official = OfficialTaskTemplates::find($key);
+        if ($official === null) {
+            return null;
+        }
+
+        $taken = TaskTemplate::where('team_id', $team->id)->pluck('name');
+        $name = $official['name'];
+        for ($n = 1; $taken->contains($name); $n++) {
+            $name = mb_substr($official['name'], 0, 100).($n === 1 ? ' (copy)' : ' (copy '.$n.')');
+        }
+
+        return TaskTemplate::create(['name' => $name] + $this->valuesOf($official) + [
+            'team_id' => $team->id, 'created_by' => $by->id,
+            'sort_order' => (int) TaskTemplate::where('team_id', $team->id)->max('sort_order') + 1,
+        ]);
+    }
+
+    /** @param  array{name: string, title: string, description: string|null, priority: string, due_in_days: int|null, subtasks: list<string>, checklist: list<string>, recurrence: array{kind: string, every: int}|null}  $official */
+    private function valuesOf(array $official): array
+    {
+        return [
+            'name' => $official['name'], 'title' => $official['title'], 'description' => $official['description'], 'priority' => $official['priority'],
+            'due_in_days' => $official['due_in_days'], 'subtasks' => $official['subtasks'], 'checklist' => $official['checklist'], 'recurrence' => $official['recurrence'],
+        ];
+    }
+
+    /** The repeat rule of a recurring task, in the shape a template keeps: twelve-monthly reads back as yearly. */
+    private function recurrenceOf(Task $task): ?array
+    {
+        if (! $task->isRecurring() || ! in_array($task->recurrence_type, ['daily', 'weekly', 'monthly'], true)) {
+            return null;
+        }
+
+        $every = max(1, (int) $task->recurrence_interval);
+        if ($task->recurrence_type === 'monthly' && $every % 12 === 0) {
+            return ['kind' => 'yearly', 'every' => intdiv($every, 12)];
+        }
+
+        return ['kind' => $task->recurrence_type, 'every' => $every];
     }
 }
