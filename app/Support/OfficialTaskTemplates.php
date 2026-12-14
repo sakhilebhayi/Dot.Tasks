@@ -48,6 +48,20 @@ final class OfficialTaskTemplates
         return ['kind' => (string) $recurrence['kind'], 'every' => (int) $recurrence['every'], 'days' => [], 'basis' => 'due_date', 'missed' => 'skip'];
     }
 
+    /** A template row's line: "Repeats every week. 3 subtasks, 1 checklist line, due after 2 days". */
+    public static function summary(?array $recurrence, int $subtasks, int $checklist, ?int $dueInDays): string
+    {
+        $repeats = self::describe($recurrence);
+        $count = fn (int $n, string $one, string $many, string $none) => $n === 0 ? $none : $n.' '.($n === 1 ? $one : $many);
+        $line = $count($subtasks, 'subtask', 'subtasks', 'No subtasks').', '.$count($checklist, 'checklist line', 'checklist lines', 'no checklist');
+
+        if ($dueInDays) {
+            $line .= ', due after '.$dueInDays.' '.($dueInDays === 1 ? 'day' : 'days');
+        }
+
+        return ($repeats ? $repeats.'. ' : '').$line;
+    }
+
     /** Words for a stored rule: "Repeats every week", "Repeats every 3 months". */
     public static function describe(?array $recurrence): ?string
     {

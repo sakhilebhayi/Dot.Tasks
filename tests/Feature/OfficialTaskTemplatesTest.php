@@ -159,4 +159,20 @@ class OfficialTaskTemplatesTest extends TestCase
         $this->assertNull(TaskTemplate::where('name', 'Employee onboarding')->sole()->recurrence);
         $this->assertSame(0, TaskTemplate::where('name', 'Weekly staff meeting')->count());
     }
+
+    /** T7 (Tasks walk): counts match their number ("1 checklist line"), and each row previews its steps before Use. */
+    public function test_a_template_row_counts_in_words_that_fit_and_previews_its_steps(): void
+    {
+        $this->assertSame('3 subtasks, 1 checklist line, due after 2 days', OfficialTaskTemplates::summary(null, 3, 1, 2));
+        $this->assertSame('Repeats every week. 1 subtask, 2 checklist lines', OfficialTaskTemplates::summary(['kind' => 'weekly', 'every' => 1], 1, 2, 0));
+        $this->assertSame('No subtasks, no checklist, due after 1 day', OfficialTaskTemplates::summary(null, 0, 0, 1));
+
+        $f = $this->teamFixture();
+        TaskTemplate::create(['team_id' => $f->team->id, 'name' => 'Our close-out', 'title' => 'Close out', 'subtasks' => ['Count the till'], 'checklist' => ['Lights off', 'Alarm set']]);
+
+        $this->templates($f)
+            ->assertSee('3 subtasks, 1 checklist line, due after 2 days')->assertDontSee('1 checklist lines')
+            ->assertSeeInOrder(['Customer follow-up', 'What it adds', 'Review the last contact', 'Call the customer', 'Record the outcome', 'Next step agreed'])
+            ->assertSeeInOrder(['Our close-out', '1 subtask, 2 checklist lines', 'What it adds', 'Count the till', 'Lights off', 'Alarm set']);
+    }
 }

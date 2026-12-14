@@ -927,3 +927,15 @@ main:focus { outline: none; }
 /* EA-6 (X-07): the drag handle is at least 24 by 24 px wherever it sits (WCAG 2.5.8). */
 .grip { align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
 .audit-filters .label { color: var(--muted); font-size: var(--dot-text-caption-size); }
+
+/* Templates: what a template adds, before Use (T7) */
+.tpl-steps { margin-top: 2px; font-size: var(--dot-text-caption-size); color: var(--muted); }
+.tpl-steps > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; cursor: pointer; list-style: none; border-radius: var(--radius); }
+.tpl-steps > summary::-webkit-details-marker { display: none; }
+.tpl-steps > summary:hover { color: var(--text); }
+.tpl-steps > summary svg { width: 12px; height: 12px; transition: rotate 150ms var(--ease, ease); }
+.tpl-steps[open] > summary svg { rotate: 180deg; }
+.tpl-steps-head { margin: 6px 0 2px; color: var(--text); font-weight: 500; }
+.tpl-steps ol, .tpl-steps ul { margin: 0; padding-left: 18px; color: var(--text); white-space: normal; }
+.tpl-steps li { padding: 1px 0; }
+@media (prefers-reduced-motion: reduce) { .tpl-steps > summary svg { transition: none; } }
