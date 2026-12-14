@@ -104,6 +104,26 @@ class OfficialTaskTemplatesTest extends TestCase
         $this->assertSame(0, TaskTemplate::count());
     }
 
+    /** T7: an official template can never put work on another business's board, nor a copy in its templates. */
+    public function test_official_templates_stay_inside_the_team_using_them(): void
+    {
+        $f = $this->teamFixture();
+        $theirs = $f->outsider->currentTeam;
+        $theirBoard = $theirs->taskLists()->create(['owner_id' => $f->outsider->id, 'name' => 'Their board']);
+
+        $this->templates($f)->set('board', (string) $theirBoard->id)
+            ->call('useOfficial', 'weekly-staff-meeting')
+            ->call('copyOfficial', 'weekly-staff-meeting');
+
+        $this->assertSame(0, $theirBoard->tasks()->count());
+        $this->assertSame(0, TaskTemplate::where('team_id', $theirs->id)->count());
+        $this->assertSame($f->team->id, Task::where('title', 'Run the weekly staff meeting')->sole()->taskList->team_id);
+        $this->assertSame($f->team->id, TaskTemplate::sole()->team_id);
+
+        Livewire::actingAs($f->outsider)->test(ManageTemplates::class)
+            ->assertDontSee('Weekly staff meeting (copy)')->assertSee('No templates of your own yet.');
+    }
+
     public function test_an_unknown_official_template_is_not_found(): void
     {
         $f = $this->teamFixture();
