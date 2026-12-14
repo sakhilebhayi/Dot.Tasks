@@ -109,7 +109,8 @@
                     @endif
                     <div class="row-main">
                         <b>{{ $template->name }}</b>
-                        <span>{{ ($r = \App\Support\OfficialTaskTemplates::describe($template->recurrence)) ? $r.'. ' : '' }}{{ count($template->subtasks ?? []) }} subtasks, {{ count($template->checklist ?? []) }} checklist lines{{ $template->due_in_days !== null ? ', due after '.$template->due_in_days.' '.\Illuminate\Support\Str::plural('day', $template->due_in_days) : '' }}</span>
+                        <span>{{ \App\Support\OfficialTaskTemplates::summary($template->recurrence, count($template->subtasks ?? []), count($template->checklist ?? []), $template->due_in_days) }}</span>
+                        @include('livewire.tasks.partials.template-steps', ['subtasks' => $template->subtasks ?? [], 'checklist' => $template->checklist ?? []])
                     </div>
                     <div class="row-end">
                         @if($this->boards->isNotEmpty())
@@ -132,7 +133,8 @@
             <div class="row" wire:key="official-{{ $key }}">
                 <div class="row-main">
                     <b>{{ $official['name'] }}</b>
-                    <span>{{ ($r = \App\Support\OfficialTaskTemplates::describe($official['recurrence'])) ? $r.'. ' : '' }}{{ count($official['subtasks']) }} subtasks, {{ count($official['checklist']) }} checklist lines{{ $official['due_in_days'] ? ', due after '.$official['due_in_days'].' '.\Illuminate\Support\Str::plural('day', $official['due_in_days']) : '' }}</span>
+                    <span>{{ \App\Support\OfficialTaskTemplates::summary($official['recurrence'], count($official['subtasks']), count($official['checklist']), $official['due_in_days']) }}</span>
+                    @include('livewire.tasks.partials.template-steps', ['subtasks' => $official['subtasks'], 'checklist' => $official['checklist']])
                 </div>
                 <div class="row-end">
                     @if($this->boards->isNotEmpty())
