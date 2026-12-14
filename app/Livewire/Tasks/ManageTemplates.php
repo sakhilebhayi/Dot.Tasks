@@ -7,7 +7,9 @@ use App\Models\TaskList;
 use App\Models\TaskTemplate;
 use App\Models\Team;
 use App\Services\InboxLists;
+use App\Services\RecurrenceEditor;
 use App\Services\TaskTemplates;
+use App\Support\OfficialTaskTemplates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +38,11 @@ class ManageTemplates extends Component
     public string $subtasks = '';
 
     public string $checklist = '';
+
+    /** '' for a one-off task, else daily, weekly, monthly or yearly. */
+    public string $repeats = '';
+
+    public string $repeatEvery = '1';
 
     public string $board = '';
 
@@ -96,6 +103,8 @@ class ManageTemplates extends Component
         $this->dueIn = (string) ($template->due_in_days ?? '');
         $this->subtasks = implode("\n", $template->subtasks ?? []);
         $this->checklist = implode("\n", $template->checklist ?? []);
+        $this->repeats = (string) ($template->recurrence['kind'] ?? '');
+        $this->repeatEvery = (string) ($template->recurrence['every'] ?? '1');
     }
 
     public function cancel(): void
@@ -115,7 +124,9 @@ class ManageTemplates extends Component
             'priority' => ['required', Rule::in(Task::PRIORITIES)],
             'dueIn' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'assignee' => ['nullable', Rule::in($this->members->pluck('id')->map(fn ($id) => (string) $id)->all())],
-        ], [], ['dueIn' => 'days until due', 'title' => 'task title']);
+            'repeats' => ['nullable', Rule::in(array_keys(RecurrenceEditor::KINDS))],
+            'repeatEvery' => $this->repeats === '' ? ['nullable'] : ['required', 'integer', 'min:1', 'max:365'],
+        ], [], ['dueIn' => 'days until due', 'title' => 'task title', 'repeatEvery' => 'interval']);
 
         $lines = fn (string $text) => collect(preg_split('/\R/', $text))->map(fn (string $line) => mb_substr(trim($line), 0, 255))->filter()->values()->all();
 
@@ -123,6 +134,7 @@ class ManageTemplates extends Component
             'name' => $this->name, 'title' => $this->title, 'description' => trim($this->description) ?: null, 'priority' => $this->priority,
             'assignee_id' => $this->assignee ?: null, 'due_in_days' => $this->dueIn === '' ? null : (int) $this->dueIn,
             'subtasks' => $lines($this->subtasks), 'checklist' => $lines($this->checklist),
+            'recurrence' => $this->repeats === '' ? null : ['kind' => $this->repeats, 'every' => (int) $this->repeatEvery],
         ];
 
         if ($this->editing) {
@@ -154,6 +166,36 @@ class ManageTemplates extends Component
         $added = app(TaskTemplates::class)->addStarters($this->team(), auth()->user());
 
         $this->notice = $added === 1 ? 'Added 1 template.' : 'Added '.$added.' templates.';
+        unset($this->templates);
+    }
+
+    /** T6: the official templates, read live so every team sees the same, current set. */
+    #[Computed]
+    public function officials(): array
+    {
+        return OfficialTaskTemplates::all();
+    }
+
+    /** Make a task straight from an official template, without copying it. */
+    public function useOfficial(string $key): void
+    {
+        $template = app(TaskTemplates::class)->official($key) ?? abort(404);
+        $board = $this->boards()->firstWhere('id', (int) $this->board) ?? $this->boards()->first() ?? abort(403);
+
+        $task = app(TaskTemplates::class)->apply($template, $board, auth()->user());
+
+        $this->notice = 'Made "'.$task->title.'" on '.($board->is_inbox ? 'your Inbox' : $board->name).'.';
+        $this->dispatch('open-task', taskId: $task->id);
+    }
+
+    /** Copy an official template into the team's own, to change it. */
+    public function copyOfficial(string $key): void
+    {
+        abort_unless($this->canManage(), 403);
+
+        $copy = app(TaskTemplates::class)->copyOfficial($key, $this->team(), auth()->user()) ?? abort(404);
+
+        $this->notice = 'Copied as "'.$copy->name.'". Change it under Your templates.';
         unset($this->templates);
     }
 
