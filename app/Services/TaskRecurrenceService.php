@@ -58,7 +58,12 @@ class TaskRecurrenceService
 
         try {
             // Its own savepoint: Postgres abandons a whole transaction after a refused insert unless it can step back.
-            $occurrence = DB::transaction(fn () => $this->makeOccurrence($completedTask, $nextDueDate, $series));
+            $occurrence = DB::transaction(function () use ($completedTask, $nextDueDate, $series) {
+                $occurrence = $this->makeOccurrence($completedTask, $nextDueDate, $series);
+                $this->copySteps($series, $occurrence);
+
+                return $occurrence;
+            });
         } catch (UniqueConstraintViolationException) {
             // Someone else finished it at the same moment, and theirs made the occurrence.
             return null;
@@ -76,6 +81,38 @@ class TaskRecurrenceService
     protected function alreadyMade(Task $task): bool
     {
         return Task::withTrashed()->withArchived()->where('recurrence_source_id', $task->id)->exists();
+    }
+
+    /**
+     * The series' subtasks and checklist come again, open and unticked, so a
+     * repeating task (and every repeating template) keeps its steps each round.
+     * Removed steps stay removed; a step given to someone who has left the team
+     * comes back unassigned.
+     */
+    protected function copySteps(Task $series, Task $occurrence): void
+    {
+        $team = $occurrence->taskList?->team;
+
+        foreach ($series->subtasks()->get() as $step) {
+            $assignee = $step->assignee_id ? $step->assignee : null;
+
+            Task::create([
+                'task_list_id' => $occurrence->task_list_id,
+                'parent_id' => $occurrence->id,
+                'creator_id' => $occurrence->creator_id,
+                'assignee_id' => $assignee && $team && $assignee->belongsToTeam($team) ? $assignee->id : null,
+                'title' => $step->title,
+                'description' => $step->description,
+                'status' => 'todo',
+                'priority' => $step->priority ?? 'medium',
+                'estimated_minutes' => $step->estimated_minutes,
+                'sort_order' => $step->sort_order ?? 0,
+            ]);
+        }
+
+        foreach ($series->checklistItems()->get() as $line) {
+            $occurrence->checklistItems()->create(['title' => $line->title, 'sort_order' => $line->sort_order]);
+        }
     }
 
     /** The rule comes from the occurrence just finished. The details come from the series, so an edit to one occurrence stays with it. */
