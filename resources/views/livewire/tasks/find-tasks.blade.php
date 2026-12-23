@@ -3,7 +3,7 @@
         <div class="veil over-sheet" wire:click="close"></div>
         <div class="dialog find" role="dialog" aria-modal="true" aria-label="Find a task" x-data x-on:keydown.escape.window="$wire.close()">
             <label class="sr" for="find-input">Find a task</label>
-            <input class="input" id="find-input" type="search" wire:model.live.debounce.200ms="query" placeholder="Find a task, or ask: overdue maintenance for James" autocomplete="off" x-init="$nextTick(() => $el.focus())">
+            <input class="dsr-filter" id="find-input" type="search" wire:model.live.debounce.200ms="query" placeholder="Find a task, or ask: overdue maintenance for James" autocomplete="off" x-init="$nextTick(() => $el.focus())">
             <div class="find-results">
             @if(mb_strlen(trim($query)) >= 2)
                 @if($this->reading['understood'] !== [])
