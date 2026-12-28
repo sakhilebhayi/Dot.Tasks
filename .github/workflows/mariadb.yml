@@ -124,6 +124,9 @@ jobs:
       - name: Six people move and add cards on one board at once
         if: ${{ !cancelled() }}
         run: DB_CONNECTION=mysql DB_DATABASE=tasks php tests/Fixtures/board-race.php
+      - name: Six people at once, on repeating tasks, rules, columns, a day and work from InfoDot
+        if: ${{ !cancelled() }}
+        run: DB_CONNECTION=mysql DB_DATABASE=tasks php tests/Fixtures/together-race.php
       - name: The set-up can be undone and made again
         if: ${{ !cancelled() }}
         env:
