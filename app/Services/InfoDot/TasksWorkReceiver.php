@@ -77,6 +77,8 @@ class TasksWorkReceiver implements WorkReceiver
 
         try {
             $task = DB::transaction(function () use ($order, $team, $requester, $assignee) {
+                // One at a time for each business, or two first steps would each make the board.
+                Team::whereKey($team->id)->lockForUpdate()->value('id');
                 $board = TaskList::where('team_id', $team->id)->where('is_inbox', false)->where('name', self::BOARD)->first()
                     ?? TaskList::create(['team_id' => $team->id, 'owner_id' => $requester->id, 'name' => self::BOARD,
                         'description' => 'Tasks that come from the business processes in InfoDot. Finishing one here ticks its step there.']);
