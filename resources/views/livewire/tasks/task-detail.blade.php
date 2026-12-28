@@ -30,7 +30,12 @@
                 @if($task->source)
                     <p class="task-origin" style="margin:0 0 12px;color:var(--muted);font-size:var(--dot-text-caption-size)">
                         {{ $task->source_label ? 'From a process in InfoDot: '.$task->source_label.'.' : 'From a process in InfoDot.' }} Marking it done ticks the step there.
-                        @if($task->source_url)<a class="link" href="{{ $task->source_url }}" rel="noopener" target="_blank">Open the run in InfoDot</a>@endif
+                        @if($task->source_url)
+                            <span style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px">
+                                @if($help = $task->stepHelpUrl())<a class="link" style="text-decoration:underline" href="{{ $help }}" rel="noopener" target="_blank">Help with this step</a>@endif
+                                <a class="link" style="text-decoration:underline" href="{{ $task->source_url }}" rel="noopener" target="_blank">Open the run in InfoDot</a>
+                            </span>
+                        @endif
                     </p>
                 @endif
                 @if($this->openBlockers->isNotEmpty() && $task->status !== 'done')

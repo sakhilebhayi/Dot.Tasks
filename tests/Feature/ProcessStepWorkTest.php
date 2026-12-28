@@ -163,4 +163,25 @@ class ProcessStepWorkTest extends TestCase
         $this->actingAs($this->member)->get(route('task-lists.show', ['taskList' => $task->task_list_id, 'task' => $task->id]))
             ->assertOk()->assertSee('From a process in InfoDot: Taking on a new client (step 1)')->assertSee('Open the run in InfoDot');
     }
+
+    public function test_the_task_leads_to_help_with_its_step(): void
+    {
+        $this->send()->assertCreated();
+        $task = Task::where('source', $this->source)->firstOrFail();
+        $help = 'https://infodot.test/steps/'.Str::afterLast($this->source, ':').'/help';
+
+        $this->assertSame($help, $task->stepHelpUrl());
+        $this->actingAs($this->member)->get(route('task-lists.show', ['taskList' => $task->task_list_id, 'task' => $task->id]))
+            ->assertOk()->assertSee('Help with this step')->assertSee($help, false);
+    }
+
+    public function test_only_a_step_from_infodot_has_help(): void
+    {
+        $this->send()->assertCreated();
+        $task = Task::where('source', $this->source)->firstOrFail();
+
+        foreach ([['source_url' => null], ['source_url' => 'http://infodot.test/x'], ['source_url' => 'javascript:alert(1)'], ['source' => 'brain:action:'.Str::uuid()], ['source' => null]] as $change) {
+            $this->assertNull((clone $task)->forceFill($change)->stepHelpUrl());
+        }
+    }
 }
