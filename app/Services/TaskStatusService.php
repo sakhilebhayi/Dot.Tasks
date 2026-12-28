@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Task;
+use App\Models\TaskList;
 use App\Models\TaskStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -66,6 +67,7 @@ class TaskStatusService
         $wasIn = $task->status_id;
 
         $occurrence = DB::transaction(function () use ($task, $status, $column, $was, $wasIn) {
+            TaskList::takeTurn($task->task_list_id);
             $task->update(['status' => $status] + ($column ? ['status_id' => $column->id] : []) + match (true) {
                 $status === 'done' && $was !== 'done' => ['completed_at' => now(), 'completed_by' => auth()->id()],
                 $status !== 'done' && $was === 'done' => ['completed_at' => null, 'completed_by' => null, 'completion_note' => null],

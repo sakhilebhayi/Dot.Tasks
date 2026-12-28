@@ -46,6 +46,7 @@ trait PlacesCards
 
         try {
             DB::transaction(function () use ($task, $column, $beforeId, $lane) {
+                TaskList::takeTurn($task->task_list_id);
                 $this->applyLane($task, $lane);
                 app(TaskPlacement::class)->place($task, $column, $beforeId);
             });

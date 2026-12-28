@@ -6,6 +6,7 @@ use App\Events\TaskBoardUpdated;
 use App\Livewire\Concerns\PlacesCards;
 use App\Livewire\Concerns\ShowsBoardTasks;
 use App\Models\Task;
+use App\Models\TaskList;
 use App\Models\TaskStatus;
 use App\Services\TaskArchiveService;
 use App\Services\TaskEditor;
@@ -269,7 +270,10 @@ class TaskTable extends Component
 
         foreach ($tasks as $task) {
             try {
-                DB::transaction(fn () => $action === 'archive' ? $this->archive($task) : $this->change($task, $action, $value));
+                DB::transaction(function () use ($task, $action, $value) {
+                    TaskList::takeTurn($task->task_list_id);
+                    $action === 'archive' ? $this->archive($task) : $this->change($task, $action, $value);
+                });
             } catch (ValidationException $refused) {
                 $left[] = '"'.$task->title.'": '.$refused->validator->errors()->first();
             }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Task;
+use App\Models\TaskList;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,6 +35,7 @@ class TaskArchiveService
         $at = now();
 
         DB::transaction(function () use ($task, $subtasks, $at) {
+            TaskList::takeTurn($task->task_list_id);
             Task::withArchived()->whereIn('id', [$task->id, ...$subtasks])->update(['archived_at' => $at]);
         });
 
@@ -58,6 +60,7 @@ class TaskArchiveService
         $withIt = $this->descendantIds($task, includeArchived: true, archivedAt: $stamp);
 
         DB::transaction(function () use ($task, $withIt) {
+            TaskList::takeTurn($task->task_list_id);
             Task::withArchived()->whereIn('id', [$task->id, ...$withIt])->update(['archived_at' => null]);
         });
 
@@ -81,6 +84,7 @@ class TaskArchiveService
         }
 
         DB::transaction(function () use ($task, $subtasks) {
+            TaskList::takeTurn($task->task_list_id);
             Task::withArchived()->whereIn('id', [$task->id, ...$subtasks])->delete();
         });
 
