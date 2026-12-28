@@ -127,12 +127,6 @@ parameters:
 			path: app/Livewire/Tasks/BoardColumns.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:forTeam\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Livewire/Tasks/EscalationQueue.php
-
-		-
 			message: '#^Access to an undefined property App\\Livewire\\Tasks\\HeaderSearch\:\:\$boards\.$#'
 			identifier: property.notFound
 			count: 1
@@ -445,7 +439,7 @@ parameters:
 			path: app/Livewire/Tasks/TaskTimeline.php
 
 		-
-			message: '#^Method App\\Livewire\\Tasks\\TaskTimeline\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\{task\: App\\Models\\Task, start\: string\|null, due\: string\|null, left\: int\|null, width\: int\|null, late\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{task\: App\\Models\\Task, start\: null, due\: null, left\: null, width\: null, late\: false\}\|array\{task\: App\\Models\\Task, start\: string, due\: string, left\: int\<0, max\>, width\: int, late\: bool\}\>\.$#'
+			message: '#^Method App\\Livewire\\Tasks\\TaskTimeline\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\{task\: App\\Models\\Task, start\: string\|null, due\: string\|null, left\: int\|null, width\: int\|null, late\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{task\: App\\Models\\Task, start\: null, due\: null, left\: null, width\: null, late\: bool\}\|array\{task\: App\\Models\\Task, start\: string, due\: string, left\: int, width\: int, late\: bool\}\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Livewire/Tasks/TaskTimeline.php
@@ -491,12 +485,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Models/Task.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TaskActivity\:\:\$by_former_member\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/TaskActivity.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -625,7 +613,7 @@ parameters:
 			path: app/Services/BoardColumnEditor.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, name\: string, color\: string, open\: int\<0, max\>, overdue\: int\<0, max\>, blocked\: int\<0, max\>, unassigned\: int\<0, max\>, finished\: int\<0, max\>\}, Closure\(App\\Models\\TaskList\)\: array\{id\: int, name\: string, color\: string, open\: int\<0, max\>, overdue\: int\<0, max\>, blocked\: int\<0, max\>, unassigned\: int\<0, max\>, finished\: int\<0, max\>\} given\.$#'
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, name\: string, color\: string, open\: int\<0, max\>, overdue\: int\<0, max\>, blocked\: int\<0, max\>, unassigned\: int\<0, max\>, finished\: int\<0, max\>\}, Closure\(App\\Models\\TaskList\)\: array\{id\: int\<0, max\>, name\: string, color\: string, open\: int\<0, max\>, overdue\: int\<0, max\>, blocked\: int\<0, max\>, unassigned\: int\<0, max\>, finished\: int\<0, max\>\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Services/DashboardFigures.php
@@ -653,12 +641,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Notify/NotifyClient.php
-
-		-
-			message: '#^Parameter \#1 \$collection of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\Task\>\:\:setCollection\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Task\>, Illuminate\\Support\\Collection\<int, App\\Services\\RemovedTaskItem\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/RemovedTaskService.php
 
 		-
 			message: '#^Parameter \$archivedAt of method App\\Services\\TaskArchiveService\:\:descendantIds\(\) expects DateTimeInterface\|null, string\|null given\.$#'
@@ -700,12 +682,6 @@ parameters:
 			message: '#^Parameter \#3 \$ids of method App\\Services\\TaskNotifier\:\:tell\(\) expects Illuminate\\Support\\Collection\<int, int\|null\>, Illuminate\\Support\\Collection\<int, int\<0, max\>\|null\> given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Services/TaskNotifier.php
-
-		-
-			message: '#^Parameter \#3 \$ids of method App\\Services\\TaskNotifier\:\:tell\(\) expects Illuminate\\Support\\Collection\<int, int\|null\>, Illuminate\\Support\\Collection\<int, int\|null\> given\.$#'
-			identifier: argument.type
-			count: 3
 			path: app/Services/TaskNotifier.php
 
 		-
