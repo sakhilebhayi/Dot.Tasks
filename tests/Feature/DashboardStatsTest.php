@@ -11,11 +11,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesTeamFixtures;
+use Tests\Support\KnowsTheDatabase;
 use Tests\TestCase;
 
 class DashboardStatsTest extends TestCase
 {
     use CreatesTeamFixtures;
+    use KnowsTheDatabase;
     use RefreshDatabase;
 
     protected function tearDown(): void
@@ -132,7 +134,7 @@ class DashboardStatsTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertCount(1, $queries);
-        $this->assertStringContainsString('"team_id" = ?', $queries[0]['query'], 'scoped to the team through Task::forTeam');
+        $this->assertStringContainsString('"team_id" = ?', self::plainSql($queries[0]['query']), 'scoped to the team through Task::forTeam');
         $this->assertStringContainsString('SUM(CASE', $queries[0]['query']);
     }
 

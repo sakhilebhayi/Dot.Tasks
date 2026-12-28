@@ -15,11 +15,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Tests\Support\KnowsTheDatabase;
 use Tests\TestCase;
 
 /** EA-3 E-03 and E-05: people who leave a team stop holding its tasks; due-soon reminders go once per due date. */
 class DepartedMembersTest extends TestCase
 {
+    use KnowsTheDatabase;
     use RefreshDatabase;
 
     /** @return array{0: User, 1: User, 2: TaskList} */
@@ -138,7 +140,7 @@ class DepartedMembersTest extends TestCase
 
         DB::enableQueryLog();
         $this->artisan(CheckTasksDueSoon::class)->assertSuccessful();
-        $reads = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "notifications"'))->count();
+        $reads = collect(DB::getQueryLog())->filter(fn ($q) => str_contains(self::plainSql($q['query']), 'from "notifications"'))->count();
 
         $this->assertSame(1, $reads);
     }

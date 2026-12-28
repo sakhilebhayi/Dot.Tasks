@@ -60,6 +60,13 @@ return new class extends Migration
     {
         $sqlite = DB::getDriverName() === 'sqlite';
 
+        // MariaDB and MySQL end a transaction at the first change to a table, so there is none to commit: the changes simply run.
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $change();
+
+            return;
+        }
+
         if ($sqlite) {
             Schema::disableForeignKeyConstraints();
         }

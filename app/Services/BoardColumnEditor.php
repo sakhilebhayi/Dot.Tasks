@@ -49,6 +49,7 @@ class BoardColumnEditor
     public function place(TaskStatus $column, ?int $beforeId = null): void
     {
         DB::transaction(function () use ($column, $beforeId) {
+            TaskList::takeTurn($column->task_list_id);
             $order = $column->taskList->columns()->pluck('id')->reject(fn (int $id) => $id === $column->id)->values();
             $at = $beforeId === null ? false : $order->search($beforeId);
             $order->splice($at === false ? $order->count() : $at, 0, [$column->id]);
@@ -65,6 +66,7 @@ class BoardColumnEditor
         $this->keepsWhatItNeeds($column, null);
 
         DB::transaction(function () use ($column) {
+            TaskList::takeTurn($column->task_list_id); // no card may move in after its cards have moved out
             $others = $column->taskList->columns()->whereKeyNot($column->id)->get();
             $home = $others->firstWhere('category', $column->category) ?? $others->firstWhere('category', 'todo');
 

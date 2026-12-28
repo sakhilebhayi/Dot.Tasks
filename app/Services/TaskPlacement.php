@@ -23,6 +23,7 @@ class TaskPlacement
     public function place(Task $task, TaskStatus $column, ?int $beforeId = null): void
     {
         DB::transaction(function () use ($task, $column, $beforeId) {
+            TaskList::takeTurn($task->task_list_id);
             if ($task->status_id !== $column->id) {
                 $this->status->move($task, $column);
             }
@@ -35,6 +36,7 @@ class TaskPlacement
     public function moveToBoard(Task $task, TaskList $board): void
     {
         DB::transaction(function () use ($task, $board) {
+            TaskList::takeTurn($task->task_list_id, $board->id);
             $sort = (int) Task::where('task_list_id', $board->id)->whereNull('parent_id')->where('status', $task->status)->max('sort_order') + 1;
             $board->unsetRelation('columns');
             $task->update(['task_list_id' => $board->id, 'sort_order' => $sort]);
@@ -51,7 +53,10 @@ class TaskPlacement
 
     public function placeSubtask(Task $subtask, ?int $beforeId = null): void
     {
-        DB::transaction(fn () => $this->seat($subtask, $beforeId, Task::where('parent_id', $subtask->parent_id)));
+        DB::transaction(function () use ($subtask, $beforeId) {
+            TaskList::takeTurn($subtask->task_list_id);
+            $this->seat($subtask, $beforeId, Task::where('parent_id', $subtask->parent_id));
+        });
     }
 
     /** @param  Builder<Task>  $siblings */

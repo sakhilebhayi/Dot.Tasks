@@ -207,7 +207,10 @@ class ManageTemplates extends Component
         $template = $this->template($id);
 
         DB::transaction(function () use ($template, $beforeId) {
-            $order = $this->templates->pluck('id')->reject(fn (int $other) => $other === $template->id)->values();
+            // Always in the same order, so two people doing this wait for each other and not in a circle.
+            $ids = $this->templates->pluck('id');
+            TaskTemplate::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
+            $order = $ids->reject(fn (int $other) => $other === $template->id)->values();
             $at = $beforeId === null ? false : $order->search($beforeId);
             $order->splice($at === false ? $order->count() : $at, 0, [$template->id]);
 

@@ -8,6 +8,7 @@ Production target: `https://tasks.infodot.co.za`, on the shared cPanel account t
 
 - **Nightly host backup** (not in this repository): InfoDot's `tools/backup-host.sh` runs on the host at 02:40 and backs up every Dot app, this one included; the copies are pulled to the owner's Mac daily. Before an EA deploy, InfoDot's `backups.yml` (mode=run, then mode=verify) takes and checks one on demand.
 - **Pre-deploy snapshot** (this pipeline): every deploy copies the SQLite database with `VACUUM INTO` once maintenance mode is on, checks the copy with `PRAGMA integrity_check`, and only then changes code or runs migrations. See "Database" below.
+- **On MariaDB** (rehearsed in `mariadb.yml`, not used in production): the deploy makes a `.sql.gz` with `mariadb-dump` instead (`scripts/deploy/mariadb-copy.php`), reads it back to the end and checks that every table is in it. Restore into an empty database: `php artisan down; gunzip -c <copy> | mariadb <database>; php artisan up`.
 
 | Workflow | Runs | What it does |
 |---|---|---|
@@ -109,7 +110,7 @@ Do these once, in this order. A box ticked here means the item exists on the hos
 
 **Database**
 
-- [ ] Production uses SQLite (`DB_CONNECTION=sqlite`; `DB_DATABASE` an absolute path, or unset for `database/database.sqlite`). The suite also runs on PostgreSQL 16 in CI; no MySQL run is reported. `.env.example` defaults to PostgreSQL for development. With the document root on `public/`, the database file is not under the web root.
+- [ ] Production uses SQLite (`DB_CONNECTION=sqlite`; `DB_DATABASE` an absolute path, or unset for `database/database.sqlite`). The suite also runs on PostgreSQL 16 in CI; and on MariaDB 11.4 in `mariadb.yml`. `.env.example` defaults to PostgreSQL for development. With the document root on `public/`, the database file is not under the web root.
 
 **The app folder (first install, by hand)**
 
@@ -288,6 +289,6 @@ Database: restore the pre-deploy snapshot as described under "Database" (not the
 - A deploy always migrates; there is no "deploy without migrating" except in `adopt`.
 - A release deploys the commit its run started on; there is no way to pick an older commit or tag except reverting on `main`.
 - One server, one crontab, one queue: the worker count is whatever `* * * * *` and `--max-time=50` give you.
-- `ci.yml` runs PHPUnit on SQLite and PostgreSQL and the Dusk browser tests. It does not run Pint or PHPStan (EA-7), and nothing runs on MySQL.
+- `ci.yml` runs PHPUnit on SQLite and PostgreSQL and the Dusk browser tests. It does not run Pint or PHPStan (EA-7), and `mariadb.yml` runs PHPUnit on MariaDB 11.4.
 - `deploy/scheduler.cron` / `scheduler.service` / `scheduler.timer` (PR #9) and `deploy/queue-worker.*` are for a server with its own crontab or systemd; the pipeline installs the cPanel equivalents instead.
 - A removed task is restored from the Removed page within 90 days; the purge after that is a scheduled job that is paused under the essential-only cron order (audit D-01).

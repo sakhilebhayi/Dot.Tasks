@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Task;
+use App\Models\TaskList;
 use App\Models\TaskRule;
 use App\Models\TaskRuleRun;
 use App\Models\TaskStatus;
@@ -173,7 +174,11 @@ class Automations
         TaskHistory::speakingFor('Rule "'.$rule->name.'"');
 
         try {
-            $done = DB::transaction(fn () => array_map(fn (array $action) => $this->act($action, $task, $author), $rule->actions));
+            $done = DB::transaction(function () use ($task, $author, $rule) {
+                TaskList::takeTurn($task->task_list_id);
+
+                return array_map(fn (array $action) => $this->act($action, $task, $author), $rule->actions);
+            });
             $run->update(['status' => 'done', 'summary' => implode('. ', $done), 'error' => null, 'attempts' => $run->attempts + 1]);
         } catch (ValidationException|AuthorizationException $refused) {
             // The rule was told no, as a person would be. Trying again would get the same answer.

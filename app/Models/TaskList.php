@@ -51,6 +51,16 @@ class TaskList extends Model
         return $this->columns->firstWhere('category', $category) ?? $this->columns->first();
     }
 
+    /**
+     * Waits until nobody else is moving cards on these boards, for the rest of the transaction. Call it first inside one: a move numbers a whole
+     * column again, and two people doing that from different ends would each wait for the other, which MariaDB and PostgreSQL answer with an error.
+     */
+    public static function takeTurn(int ...$boards): void
+    {
+        // The board's columns, not the board: adding a card holds the board's own row (its foreign key), and would clash with that.
+        TaskStatus::query()->toBase()->whereIn('task_list_id', $boards)->orderBy('id')->lockForUpdate()->pluck('id');
+    }
+
     protected static function booted(): void
     {
         static::created(function (TaskList $board) {

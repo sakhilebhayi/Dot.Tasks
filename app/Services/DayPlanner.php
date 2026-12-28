@@ -22,6 +22,8 @@ class DayPlanner
     public function put(User $user, Task $task, Carbon $day, ?int $beforeId = null): void
     {
         DB::transaction(function () use ($user, $task, $day, $beforeId) {
+            // One change at a time to a person's plan: each numbers the whole day again.
+            User::whereKey($user->id)->lockForUpdate()->value('id');
             $order = $this->ids($user, $day)->reject(fn (int $id) => $id === $task->id)->values();
             $at = $beforeId === null ? false : $order->search($beforeId);
             $order->splice($at === false ? $order->count() : $at, 0, [$task->id]);

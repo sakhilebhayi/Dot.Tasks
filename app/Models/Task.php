@@ -152,16 +152,17 @@ class Task extends Model
     /**
      * Case-insensitive text match on title and description. The text is
      * matched literally: a % or _ typed into the search box is not a wildcard.
+     * The escape sign is "!": MariaDB reads a backslash in quotes differently from SQLite and Postgres.
      *
      * @param  Builder<Task>  $query
      */
     public function scopeSearchText(Builder $query, string $text): void
     {
-        $needle = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($text))).'%';
+        $needle = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(trim($text))).'%';
 
         $query->where(function (Builder $match) use ($needle) {
-            $match->whereRaw("LOWER({$this->qualifyColumn('title')}) LIKE ? ESCAPE '\\'", [$needle])
-                ->orWhereRaw("LOWER({$this->qualifyColumn('description')}) LIKE ? ESCAPE '\\'", [$needle]);
+            $match->whereRaw("LOWER({$this->qualifyColumn('title')}) LIKE ? ESCAPE '!'", [$needle])
+                ->orWhereRaw("LOWER({$this->qualifyColumn('description')}) LIKE ? ESCAPE '!'", [$needle]);
         });
     }
 
