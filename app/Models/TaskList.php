@@ -57,10 +57,8 @@ class TaskList extends Model
      */
     public static function takeTurn(int ...$boards): void
     {
-        sort($boards);
-        foreach (array_unique($boards) as $id) {
-            self::query()->toBase()->where('id', $id)->lockForUpdate()->value('id');
-        }
+        // The board's columns, not the board: adding a card holds the board's own row (its foreign key), and would clash with that.
+        TaskStatus::query()->toBase()->whereIn('task_list_id', $boards)->orderBy('id')->lockForUpdate()->pluck('id');
     }
 
     protected static function booted(): void
