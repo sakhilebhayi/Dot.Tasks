@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesTeamFixtures;
+use Tests\Support\KnowsTheDatabase;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
 class PerformanceAndConcurrencyTest extends TestCase
 {
     use CreatesTeamFixtures;
+    use KnowsTheDatabase;
     use RefreshDatabase;
 
     private function fill(object $f, int $count): void
@@ -40,7 +42,7 @@ class PerformanceAndConcurrencyTest extends TestCase
 
         DB::enableQueryLog();
         $board = Livewire::actingAs($f->owner)->test(TaskBoard::class, ['taskList' => $f->list]);
-        $loaded = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "tasks"') && str_contains($q['query'], 'limit 101'));
+        $loaded = collect(DB::getQueryLog())->filter(fn ($q) => str_contains(self::plainSql($q['query']), 'from "tasks"') && str_contains($q['query'], 'limit 101'));
         DB::disableQueryLog();
 
         $this->assertCount(4, $loaded, 'one bounded query for each of the four columns, not one for every task on the board');
