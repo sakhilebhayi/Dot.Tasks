@@ -29,7 +29,7 @@
         </label>
         <label style="display:grid;gap:4px">
             <span class="label">Words</span>
-            <input class="input" type="search" wire:model.live.debounce.400ms="search" placeholder="A name or a board">
+            <input class="dsr-filter" type="search" wire:model.live.debounce.400ms="search" placeholder="A name or a board">
         </label>
         <a class="btn" href="{{ route('tasks.audit.export', array_filter(['action' => $action, 'person' => $person, 'from' => $from, 'to' => $to, 'q' => $search])) }}">Download as CSV</a>
     </form>
