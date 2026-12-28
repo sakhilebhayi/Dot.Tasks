@@ -87,7 +87,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: A SQLite database with demonstration data
         run: |
-          cp .env.example .env
+          sed -e 's|^DB_CONNECTION=.*|DB_CONNECTION=sqlite|' -e "s|^DB_DATABASE=.*|DB_DATABASE=$SOURCE|" .env.example > .env
           php artisan key:generate
           touch "$SOURCE"
           php artisan migrate:fresh --seed --force
@@ -121,6 +121,9 @@ jobs:
           echo "SQLite:  $A"; echo "MariaDB: $B"; [ "$A" = "$B" ]
           docker exec mariadb mariadb -h127.0.0.1 -uroot -N -e "select table_name, engine, table_collation from information_schema.tables where table_schema = 'tasks' and (engine <> 'InnoDB' or table_collation <> 'utf8mb4_unicode_ci')" | tee odd.txt
           [ ! -s odd.txt ]
+      - name: Six people move and add cards on one board at once
+        if: ${{ !cancelled() }}
+        run: DB_CONNECTION=mysql DB_DATABASE=tasks php tests/Fixtures/board-race.php
       - name: The set-up can be undone and made again
         if: ${{ !cancelled() }}
         env:
@@ -140,8 +143,9 @@ jobs:
           keys() { sql -N -e "select count(*) from information_schema.referential_constraints where constraint_schema = 'tasks'"; }
           sums > before.txt; keys > keys-before.txt
           [ "$(wc -l < before.txt)" -ge 26 ]
-          php artisan tasks:backup-database
-          COPY="$(ls storage/backups/tasks-*.sql.gz)"
+          COPY="$HOME/deploy/tasks.sql.gz"; mkdir -p "$HOME/deploy/app"
+          printf 'DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=tasks\nDB_USERNAME=root\nDB_PASSWORD=\n' > "$HOME/deploy/app/.env"
+          DEPLOY_PATH="$HOME/deploy/app" OUT="$COPY" php < scripts/deploy/mariadb-copy.php
           [ "$(stat -c %a "$COPY")" = 600 ]
           sql -e "drop database tasks; create database tasks"
           if php artisan migrate:status >/dev/null 2>&1; then echo "::error::the database was not lost"; exit 1; fi

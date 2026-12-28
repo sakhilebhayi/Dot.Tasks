@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\IndexDropper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -27,8 +28,9 @@ return new class extends Migration
         Schema::table('tasks', function (Blueprint $table) {
             $table->dropIndex('tasks_status_index');
             $table->dropIndex('tasks_due_date_index');
-            $table->dropIndex('tasks_assignee_id_index');
-            $table->dropIndex('tasks_list_status_sort_index');
         });
+
+        IndexDropper::dropKeepingForeignKeys('tasks', 'tasks_assignee_id_index');
+        IndexDropper::dropKeepingForeignKeys('tasks', 'tasks_list_status_sort_index');
     }
 };

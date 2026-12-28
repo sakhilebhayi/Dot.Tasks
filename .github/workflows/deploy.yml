@@ -19,8 +19,8 @@ name: Deploy to Production
 #           local host-before-adopt-* branch) WITHOUT deleting anything untracked
 #           (.env, storage/, database/, uploads) and then continues as a deploy,
 #           except that pending migrations are only LISTED unless `migrate` is
-#           also given (the rollback copy covers a SQLite file, not Postgres or
-#           MySQL: take a database backup first).
+#           also given (the rollback copy covers a SQLite file, not Postgres:
+#           take a database backup first).
 #   deploy  Every release after that: needs the checkout on this pipeline.
 #
 # What a run does, in order:
@@ -382,6 +382,7 @@ jobs:
           DBDRIVER="$(envval DB_CONNECTION)"
           case "${DBDRIVER:-}" in
             sqlite) echo "== Database: sqlite. A consistent snapshot is taken once maintenance mode starts (the file inside the tar is a hot copy, not a restore point)." ;;
+            mysql|mariadb) echo "== Database: MariaDB. A checked copy is made once maintenance mode starts." ;;
             *) echo "== Database: ${DBDRIVER:-unset}. It is NOT inside the rollback copy: confirm a database backup exists before migrations run." ;;
           esac
           DBSNAP=""
@@ -393,7 +394,20 @@ jobs:
           # The newest three are kept, mode 600, in the home folder (outside every web root).
           # If it fails, the site is brought straight back up on the release it was running and the run stops.
           # Restore: php artisan down; cp <snapshot> <database file>; rm -f <database file>-wal <database file>-shm; php artisan up
+          # On MariaDB scripts/deploy/mariadb-copy.php of the tested commit makes the copy, under the same rules.
+          mariadb_copy() {
+            local OUT="$HOME/dot-tasks-db-$MODE-$STAMP.sql.gz" TABLES
+            if ! TABLES="$(git show "$DEPLOY_SHA:scripts/deploy/mariadb-copy.php" | DEPLOY_PATH="$DEPLOY_PATH" OUT="$OUT" $PHP)"; then
+              $PHP artisan up || true
+              echo "::error::The database copy could not be made (see above). The site was brought back up on the release it was running; nothing was changed."
+              exit 1
+            fi
+            DBSNAP="$OUT"
+            ls -1t "$HOME"/dot-tasks-db-*.sql.gz | tail -n +4 | xargs -r rm -f
+            echo "== Database copy: $OUT ($(du -h "$OUT" | cut -f1), $TABLES tables, read back to the end)"
+          }
           sqlite_snapshot() {
+            case "${DBDRIVER:-}" in mysql|mariadb) mariadb_copy; return 0 ;; esac
             [ "${DBDRIVER:-}" = "sqlite" ] || return 0
             local FILE OUT
             FILE="$(envval DB_DATABASE)"
