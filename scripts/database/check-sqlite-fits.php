@@ -58,11 +58,20 @@ $problem = function (mixed $v, array $rule, bool $isJson) use ($whole, $bytes): 
             return 'not a date MariaDB takes';
         }
 
+        if ($kind === 'date' && preg_match('/[ T](?!00:00(:00(\.0+)?)?$)/', (string) $v) === 1) {
+            return 'a time in a column that keeps the day only';
+        }
+
         return $kind === 'timestamp' && ($d->getTimestamp() < 1 || $d->getTimestamp() > 2147483647) ? 'date outside 1970 to 2038' : null;
     }
     $v = (string) $v;
     if (! mb_check_encoding($v, 'UTF-8')) {
         return 'text that is not valid UTF-8';
+    }
+    if ($kind === 'enum') {
+        preg_match_all("/'((?:[^']|'')*)'/", $rule['type'], $allowed);
+
+        return in_array($v, array_map(fn (string $word): string => str_replace("''", "'", $word), $allowed[1]), true) ? null : 'not one of the allowed words';
     }
     if ($isJson && json_decode($v) === null && json_last_error() !== JSON_ERROR_NONE) {
         return 'damaged JSON';

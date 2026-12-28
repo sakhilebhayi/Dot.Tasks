@@ -41,6 +41,11 @@ function normal(mixed $value, string $type): ?string
         return (new DateTimeImmutable((string) $value, new DateTimeZone('UTC')))->format('Y-m-d H:i:s');
     }
 
+    if ($type === 'date') {
+        // Laravel gives SQLite a date with midnight behind it; MariaDB keeps the day. A real time behind it would be lost, so that counts as different.
+        return preg_replace('/[ T]00:00(:00(\.0+)?)?$/', '', (string) $value);
+    }
+
     return (string) $value;
 }
 

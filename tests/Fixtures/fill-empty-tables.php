@@ -5,6 +5,9 @@
  * Usage: php tests/Fixtures/fill-empty-tables.php <database.sqlite>. Never for a real database.
  */
 
+// SQLite forgets that a column takes certain words only, or very few letters.
+$words = ['tasks.status' => 'todo', 'tasks.priority' => 'high', 'tasks.recurrence_type' => 'weekly', 'tasks.recurrence_anchor' => 'completion', 'task_dependencies.type' => 'fs', 'task_rules.match' => 'any'];
+
 $db = new PDO('sqlite:'.$argv[1], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $db->exec('PRAGMA foreign_keys = ON');
 $tables = $db->query("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN);
@@ -13,8 +16,13 @@ $filled = 0;
 
 for ($round = 0; $empty !== [] && $round < 20; $round++) {
     foreach ($empty as $k => $table) {
-        $parents = [];
+        $parents = $own = [];
         foreach ($db->query("pragma foreign_key_list(\"$table\")")->fetchAll(PDO::FETCH_ASSOC) as $key) {
+            if ($key['table'] === $table && $key['from'] !== 'id') {
+                $own[] = $key['from'];
+
+                continue; // its own table: filled in below
+            }
             $parents[$key['from']] = $db->query("select \"{$key['to']}\" from \"{$key['table']}\" limit 3")->fetchAll(PDO::FETCH_COLUMN);
         }
         if (in_array([], $parents, true)) {
@@ -26,6 +34,9 @@ for ($round = 0; $empty !== [] && $round < 20; $round++) {
             foreach ($columns as $c) {
                 $type = strtolower($c['type']);
                 $row[$c['name']] = match (true) {
+                    isset($words["$table.{$c['name']}"]) => $words["$table.{$c['name']}"],
+                    $type === 'date' => "2026-03-2{$n} 00:00:00",
+                    in_array($c['name'], $own, true) => $n === 1 ? null : 1,
                     isset($parents[$c['name']]) => $parents[$c['name']][($n - 1) % count($parents[$c['name']])],
                     $n === 3 && ! $c['notnull'] && ! $c['pk'] => null,
                     str_contains($type, 'tinyint') => $n % 2,
