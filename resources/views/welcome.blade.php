@@ -11,6 +11,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Dot.Tasks: work you can move by hand</title>
         <meta name="description" content="Tasks for teams, on cards you move by hand: a board, a plan for today, a calendar, a timeline, and rules that take the admin away.">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Dot.Tasks">
+        <meta property="og:title" content="Dot.Tasks: work you can move by hand">
+        <meta property="og:description" content="Tasks for teams, on cards you move by hand: a board, a plan for today, a calendar, a timeline, and rules that take the admin away.">
+        <meta property="og:url" content="{{ url('/') }}">
+        @include('partials.share-image')
 
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
         <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
